@@ -265,3 +265,30 @@ async def test_send_mobile_for_innbucks_returns_the_code() -> None:
     init = await paynow.send_mobile(payment, "0771234567", Method.INNBUCKS)
     assert init.innbucks is not None
     assert init.innbucks.deep_link.endswith("paymentToken=987654")
+
+
+async def test_omari_payment_finishes_with_the_customers_code(sleeps: list[float]) -> None:
+    otp_url = "https://www.paynow.co.zw/interface/remoteotp?guid=3cb27f4b"
+
+    def paynow_side(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == REMOTE_URL:
+            fields = [
+                ("status", "Ok"),
+                ("otpreference", "PN-1"),
+                ("remoteotpurl", otp_url),
+                ("pollurl", POLL_URL),
+            ]
+            return httpx.Response(200, text=signed_body(fields))
+        return httpx.Response(200, text=signed_body(STATUS_FIELDS))
+
+    paynow, recorder = client(paynow_side)
+    payment = paynow.create_payment("INV-1", auth_email="tendai@example.com").add("Item", "1.00")
+    init = await paynow.send_mobile(payment, "0781234567", Method.OMARI)
+    assert (await paynow.submit_otp(init, "123456")).paid
+    assert str(recorder.requests[1].url) == otp_url
+
+    paynow, recorder = client(raise_(httpx.ConnectError("refused")))
+    with pytest.raises(TransportError):
+        await paynow.submit_otp(otp_url, "123456")
+    assert len(recorder.requests) == 1
+    assert sleeps == []

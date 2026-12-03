@@ -1,0 +1,16 @@
+{
+  "name": "O'mari reply without an OTP URL",
+  "description": "The payment can't be finished without the URL, so the reply is refused.",
+  "operation": "parse_express_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Ok&otpreference=PN-4821&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=38879FCEB7BF5F5A5F05DC6549B87DB04CA2D72847CAAFD6F32864DD2BF51A5521B208BE0C471363D36C68CBF9AF84F3FBB094E161239456E3AE24DF082FBCC1",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e",
+    "method": "omari"
+  },
+  "expected": {
+    "error": {
+      "type": "unexpected_response"
+    }
+  }
+}

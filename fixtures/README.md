@@ -43,6 +43,7 @@ Each fixture is one JSON file, named for what it proves in kebab-case
 | `parse_web_reply` | `body` | `result` or `error` |
 | `parse_express_reply` | `body`, `merchant_trace`, and `method` (default `ecocash`) | `result` or `error` |
 | `parse_status` | `body`: a status update or poll reply | `result` or `error` |
+| `build_otp_request` | `config`, `otp_url`, `otp` | `url`, `fields`, `body`, or `error` |
 | `build_trace_request` | `config`, `merchant_trace` | `url`, `fields`, `body` |
 | `parse_trace_reply` | `body` | `result` (`null` for NotFound) or `error` |
 
@@ -55,7 +56,7 @@ Shapes used above:
 - `result`: the parsed fields to compare, in snake_case. Amounts are strings (`"150.00"`), statuses
   are spelled as Paynow spells them (`"Awaiting Delivery"`), and a missing value is `null`. Fields
   not listed aren't compared. An InnBucks result has an `innbucks` object with `authorization_code`,
-  `expires_at` (ISO 8601 with its UTC offset, or `null`) and `deep_link`.
+  `expires_at` (ISO 8601 with its UTC offset, or `null`) and `deep_link`; an O'mari one has an `omari` object with `otp_reference` and `otp_url`.
 - `error`: `type` is one of `invalid_request`, `api_error`, `hash_mismatch` or
   `unexpected_response`; `message`, when given, must match exactly.
 

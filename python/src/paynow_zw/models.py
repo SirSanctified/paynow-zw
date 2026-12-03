@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from paynow_zw.enums import Status
 from paynow_zw.errors import InvalidRequestError
 
-__all__ = ["InitResponse", "InnBucksCode", "LineItem", "Payment", "StatusResponse"]
+__all__ = ["InitResponse", "InnBucksCode", "LineItem", "OmariOtp", "Payment", "StatusResponse"]
 
 _CENTS = Decimal("0.01")
 
@@ -158,6 +158,30 @@ class InnBucksCode:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class OmariOtp:
+    """What an O'mari payment needs to finish: Paynow texts the customer a one-time code.
+
+    Show the customer ``otp_reference`` so they can match it to the SMS, ask them for the
+    code, then pass it to ``submit_otp()``. If the code arrives in a later request, store
+    ``otp_url`` with the payment and pass that instead. Five wrong codes cancel the payment.
+
+    Attributes:
+        otp_reference: The reference in the customer's SMS.
+        otp_url: Where the code is sent. paynow-zw only sends it to Paynow's host.
+
+    Example:
+        ```python
+        init = paynow.send_mobile(payment, "0781234567", Method.OMARI)
+        ask_customer_for_code(init.omari.otp_reference)
+        status = paynow.submit_otp(init, otp="123456")
+        ```
+    """
+
+    otp_reference: str
+    otp_url: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class InitResponse:
     """Paynow's answer to starting a payment.
 
@@ -168,6 +192,7 @@ class InitResponse:
         merchant_trace: For express checkout, the trace sent with the request. Store it with
             the payment.
         innbucks: For InnBucks, the code the customer approves the payment with.
+        omari: For O'mari, the OTP reference to show and where to send the customer's code.
         raw: Every field of Paynow's reply, in order, for anything not modelled here.
 
     Example:
@@ -183,6 +208,7 @@ class InitResponse:
     instructions: str | None = None
     merchant_trace: str | None = None
     innbucks: InnBucksCode | None = None
+    omari: OmariOtp | None = None
     raw: tuple[tuple[str, str], ...] = ()
 
 

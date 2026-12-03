@@ -262,3 +262,38 @@ def test_send_mobile_for_innbucks_exposes_the_code() -> None:
     assert response.success
     assert response.innbucks is not None
     assert response.innbucks.authorization_code == "123456789"
+
+
+def test_omari_can_be_finished_through_compat() -> None:
+    otp_url = "https://www.paynow.co.zw/interface/remoteotp?guid=1"
+
+    def paynow_side(request: httpx.Request) -> httpx.Response:
+        if "remotetransaction" in str(request.url):
+            fields = [
+                ("status", "Ok"),
+                ("otpreference", "PN-1"),
+                ("remoteotpurl", otp_url),
+                ("pollurl", POLL_URL),
+            ]
+            return httpx.Response(200, text=signed_body(fields))
+        if dict(decode(request.content))["otp"] == "123456":
+            return httpx.Response(200, text=signed_body(STATUS_FIELDS))
+        return httpx.Response(200, text="status=Error&error=Invalid+OTP")
+
+    paynow, _ = client(paynow_side)
+    payment = paynow.create_payment("Order 1", "customer@example.com").add("Bananas", "2.50")
+    response = paynow.send_mobile(payment, "0781234567", "omari")
+    assert response.omari is not None
+    assert response.omari.otp_reference == "PN-1"
+    assert paynow.submit_otp(response, "123456").paid
+    refused = paynow.submit_otp(otp_url, "000000")
+    assert refused.status == "error"
+    assert refused.error == "Invalid OTP"
+
+
+def test_compat_submit_otp_needs_an_omari_payment() -> None:
+    paynow, requests = client(reply(WEB_OK))
+    response = paynow.send(paynow.create_payment("Order 1").add("Bananas", "2.50"))
+    with pytest.raises(ValueError, match="O'mari"):
+        paynow.submit_otp(response, "123456")
+    assert len(requests) == 1

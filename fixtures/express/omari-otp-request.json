@@ -1,0 +1,23 @@
+{
+  "name": "O'mari OTP request",
+  "description": "Sends the customer's code to the OTP URL Paynow returned; surrounding spaces are trimmed.",
+  "operation": "build_otp_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201"
+    },
+    "otp_url": "https://www.paynow.co.zw/interface/remoteotp?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995",
+    "otp": " 123456 "
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/remoteotp?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995",
+    "fields": [
+      ["id", "1201"],
+      ["otp", "123456"],
+      ["status", "Message"],
+      ["hash", "61F448381B5FACEDAC5896DD32E2E50EBB8C5DCDB9B7B78B5501BF897FF995A0704D5CC5E46FF88DF44025B7633F805B59170E6512ABDCEE3BD55DEB33D2B955"]
+    ],
+    "body": "id=1201&otp=123456&status=Message&hash=61F448381B5FACEDAC5896DD32E2E50EBB8C5DCDB9B7B78B5501BF897FF995A0704D5CC5E46FF88DF44025B7633F805B59170E6512ABDCEE3BD55DEB33D2B955"
+  }
+}

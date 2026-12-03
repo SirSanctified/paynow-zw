@@ -13,7 +13,7 @@ import httpx
 
 from paynow_zw import _core
 from paynow_zw.errors import InvalidRequestError, TransportError, UnexpectedResponseError
-from paynow_zw.models import Payment, StatusResponse
+from paynow_zw.models import InitResponse, Payment, StatusResponse
 
 DEFAULT_TIMEOUT = httpx.Timeout(30.0, connect=5.0)
 READ_RETRIES = 3
@@ -175,3 +175,16 @@ def reply_body(response: httpx.Response, action: str) -> bytes:
     if response.status_code != httpx.codes.OK:
         raise UnexpectedResponseError(f"Paynow answered HTTP {response.status_code} while {action}")
     return response.content
+
+
+def otp_url_of(init: InitResponse | str) -> str:
+    """The O'mari OTP URL from an InitResponse, or the URL itself if one was passed.
+
+    Raises:
+        InvalidRequestError: The InitResponse isn't from an O'mari payment.
+    """
+    if isinstance(init, str):
+        return init
+    if init.omari is None:
+        raise InvalidRequestError("submit_otp() is for O'mari payments; this one has no OTP")
+    return init.omari.otp_url

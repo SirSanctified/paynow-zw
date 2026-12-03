@@ -1,0 +1,15 @@
+{
+  "name": "O'mari OTP reply for a wrong code",
+  "description": "An error reply with Paynow's message. Built from Paynow's docs; O'mari hasn't been run against Paynow yet.",
+  "operation": "parse_status",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Error&error=Invalid+OTP"
+  },
+  "expected": {
+    "error": {
+      "type": "api_error",
+      "message": "Invalid OTP"
+    }
+  }
+}

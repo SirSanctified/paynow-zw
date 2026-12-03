@@ -26,7 +26,7 @@ from paynow_zw._client import Paynow as _Paynow
 from paynow_zw.enums import Method
 from paynow_zw.errors import HashMismatchError, InvalidRequestError, PaynowApiError
 from paynow_zw.models import InitResponse as _InitResponse
-from paynow_zw.models import InnBucksCode
+from paynow_zw.models import InnBucksCode, OmariOtp
 from paynow_zw.models import Payment as _Payment
 from paynow_zw.models import StatusResponse as _StatusResponse
 
@@ -122,6 +122,7 @@ class InitResponse:
         instruction: The same text, under the official package's misspelt name.
         merchant_trace: For express checkout, the trace sent with the request.
         innbucks: For InnBucks, the code, expiry and deep link to show the customer.
+        omari: For O'mari, the OTP reference to show and where the customer's code goes.
         hash: Whether Paynow's reply carried a hash. Replies with a bad hash raise instead.
         data: Paynow's reply fields by key, as the official package kept them.
     """
@@ -136,6 +137,7 @@ class InitResponse:
         self.instructions: str | None = None
         self.merchant_trace: str | None = None
         self.innbucks: InnBucksCode | None = None
+        self.omari: OmariOtp | None = None
         self.data: dict[str, str] = {"status": "Error", "error": error or ""}
         if response is not None:
             self.data = dict(response.raw)
@@ -144,6 +146,7 @@ class InitResponse:
             self.instructions = response.instructions
             self.merchant_trace = response.merchant_trace
             self.innbucks = response.innbucks
+            self.omari = response.omari
         self.has_redirect: bool = self.redirect_url is not None
         self.instruction: str | None = self.instructions
         self.hash: bool = response is not None
@@ -267,7 +270,7 @@ class Paynow:
         return self._initiate(lambda native: self._paynow.send(native), payment)
 
     def send_mobile(self, payment: Payment, phone: str, method: str) -> InitResponse:
-        """Start an EcoCash, OneMoney or InnBucks express checkout.
+        """Start an EcoCash, OneMoney, InnBucks or O'mari express checkout.
 
         Returns:
             The response; when Paynow refuses the payment, ``success`` is False and ``error``
@@ -287,6 +290,36 @@ class Paynow:
         return self._initiate(
             lambda native: self._paynow.send_mobile(native, phone, wallet), payment
         )
+
+    def submit_otp(self, init: InitResponse | str, otp: str) -> StatusResponse:
+        """Finish an O'mari payment with the code Paynow texted the customer.
+
+        Not in the official package, which can't complete O'mari payments. Sent once and
+        never retried: five wrong codes cancel the payment.
+
+        Args:
+            init: The response from ``send_mobile()``, or its ``omari.otp_url``.
+            otp: The code the customer received by SMS.
+
+        Returns:
+            The status; when Paynow refuses the code, ``status`` is ``error`` and ``error``
+            holds Paynow's message.
+
+        Raises:
+            InvalidRequestError: Not an O'mari payment, the OTP URL isn't Paynow's, or the
+                code is empty. It's also a ValueError.
+            HashMismatchException: Paynow's reply failed verification.
+            TransportError: The request timed out or failed.
+        """
+        if isinstance(init, InitResponse):
+            if init.omari is None:
+                raise InvalidRequestError(
+                    "submit_otp() is for O'mari payments; this one has no OTP"
+                )
+            target: str = init.omari.otp_url
+        else:
+            target = init
+        return self._status(lambda: self._paynow.submit_otp(target, otp))
 
     def check_transaction_status(self, poll_url: str) -> StatusResponse:
         """Poll Paynow once for a payment's status, verifying the reply.

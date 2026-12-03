@@ -6,8 +6,10 @@ import pytest
 
 from paynow_zw import (
     HashMismatchError,
+    InitResponse,
     InvalidRequestError,
     Method,
+    Payment,
     Paynow,
     PaynowApiError,
     Status,
@@ -485,3 +487,72 @@ def test_send_mobile_for_innbucks_returns_the_code() -> None:
     assert init.innbucks.expires_at is not None
     assert init.innbucks.expires_at.isoformat() == "2026-12-03T14:05:00+02:00"
     assert dict(decode(recorder.requests[0].content))["method"] == "innbucks"
+
+
+# O'mari
+
+OTP_URL = "https://www.paynow.co.zw/interface/remoteotp?guid=3cb27f4b"
+
+
+def omari_paynow() -> tuple[Paynow, Recorder]:
+    def paynow_side(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == REMOTE_URL:
+            fields = [
+                ("status", "Ok"),
+                ("otpreference", "PN-4821"),
+                ("remoteotpurl", OTP_URL),
+                ("pollurl", POLL_URL),
+            ]
+            return httpx.Response(200, text=signed_body(fields))
+        if dict(decode(request.content))["otp"] == "123456":
+            return httpx.Response(200, text=signed_body(STATUS_FIELDS))
+        return httpx.Response(200, text="status=Error&error=Invalid+OTP")
+
+    return client(paynow_side)
+
+
+def omari_payment(paynow: Paynow) -> Payment:
+    return paynow.create_payment("INV-1", auth_email="tendai@example.com").add("Item", "1.00")
+
+
+def test_omari_payment_finishes_with_the_customers_code() -> None:
+    paynow, recorder = omari_paynow()
+    init = paynow.send_mobile(omari_payment(paynow), "0781234567", Method.OMARI)
+    assert init.omari is not None
+    assert init.omari.otp_reference == "PN-4821"
+
+    status = paynow.submit_otp(init, "123456")
+
+    assert status.paid
+    otp_request = recorder.requests[1]
+    assert str(otp_request.url) == OTP_URL
+    assert verify_hash(decode(otp_request.content), KEY)
+
+
+def test_submit_otp_accepts_a_stored_otp_url() -> None:
+    paynow, _ = omari_paynow()
+    assert paynow.submit_otp(OTP_URL, "123456").paid
+
+
+def test_a_wrong_code_raises_paynows_error() -> None:
+    paynow, _ = omari_paynow()
+    with pytest.raises(PaynowApiError, match="Invalid OTP"):
+        paynow.submit_otp(OTP_URL, "000000")
+
+
+def test_submit_otp_needs_an_omari_payment() -> None:
+    paynow, recorder = client(reply([]))
+    init = InitResponse(poll_url=POLL_URL)
+    with pytest.raises(InvalidRequestError, match="O'mari"):
+        paynow.submit_otp(init, "123456")
+    with pytest.raises(InvalidRequestError, match="OTP URLs"):
+        paynow.submit_otp("https://evil.example/otp", "123456")
+    assert recorder.requests == []
+
+
+def test_submit_otp_is_never_retried(sleeps: list[float]) -> None:
+    paynow, recorder = client(raise_(httpx.ConnectError("refused")))
+    with pytest.raises(TransportError, match="sending the O'mari code"):
+        paynow.submit_otp(OTP_URL, "123456")
+    assert len(recorder.requests) == 1
+    assert sleeps == []

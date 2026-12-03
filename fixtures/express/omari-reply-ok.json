@@ -1,0 +1,21 @@
+{
+  "name": "O'mari reply",
+  "description": "Paynow texts the customer a code; the reply carries the OTP reference and where to send the code. Built from Paynow's docs; O'mari hasn't been run against Paynow yet.",
+  "operation": "parse_express_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Ok&otpreference=PN-4821&remoteotpurl=https%3A%2F%2Fwww.paynow.co.zw%2Finterface%2Fremoteotp%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=229ED227EBDA3AF98165613450A9B2CF64207A4E1196ED04069AA8253454FD3372FA66BF723137C339B29437199F02F761E567F5963E70E69DCE638F617A2FC1",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e",
+    "method": "omari"
+  },
+  "expected": {
+    "result": {
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995",
+      "merchant_trace": "0f8fad5bd9cb469fa16570867728950e",
+      "omari": {
+        "otp_reference": "PN-4821",
+        "otp_url": "https://www.paynow.co.zw/interface/remoteotp?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995"
+      }
+    }
+  }
+}

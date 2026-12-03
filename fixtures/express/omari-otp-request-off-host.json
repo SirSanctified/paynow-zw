@@ -1,0 +1,18 @@
+{
+  "name": "O'mari OTP URL off Paynow's host",
+  "description": "A stored OTP URL that was tampered with is refused before the code is sent anywhere.",
+  "operation": "build_otp_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201"
+    },
+    "otp_url": "https://evil.example/remoteotp",
+    "otp": "123456"
+  },
+  "expected": {
+    "error": {
+      "type": "invalid_request"
+    }
+  }
+}

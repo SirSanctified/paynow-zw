@@ -19,6 +19,7 @@ from paynow_zw._core import (
     REMOTE_URL,
     Config,
     build_express_request,
+    build_otp_request,
     build_web_request,
     check_poll_url,
     normalise_phone,
@@ -162,9 +163,7 @@ def test_express_needs_an_auth_email() -> None:
         )
 
 
-@pytest.mark.parametrize(
-    "method", [Method.OMARI, Method.VISA_MASTERCARD, Method.ZIMSWITCH, "bitcoin"]
-)
+@pytest.mark.parametrize("method", [Method.VISA_MASTERCARD, Method.ZIMSWITCH, "bitcoin"])
 def test_express_refuses_methods_this_version_cannot_complete(method: Method) -> None:
     with pytest.raises(InvalidRequestError):
         build_express_request(payment(), "0771111111", method, CONFIG, merchant_trace="t")
@@ -459,3 +458,58 @@ def test_innbucks_expiry_formats(text: str, expected: datetime) -> None:
 )
 def test_unreadable_innbucks_expiry_is_none(text: str) -> None:
     assert parse_innbucks_expiry(text) is None
+
+
+# O'mari
+
+OTP_URL = "https://www.paynow.co.zw/interface/remoteotp?guid=3cb27f4b"
+OMARI_REPLY = [
+    ("status", "Ok"),
+    ("otpreference", "PN-4821"),
+    ("remoteotpurl", OTP_URL),
+    ("pollurl", POLL_URL),
+]
+
+
+def test_omari_request_uses_the_omari_method() -> None:
+    request = build_express_request(
+        payment(), "0781234567", Method.OMARI, CONFIG, merchant_trace="t"
+    )
+    fields = dict(request.fields)
+    assert (fields["method"], fields["phone"]) == ("omari", "0781234567")
+
+
+def test_omari_reply_gives_the_otp_reference_and_url() -> None:
+    init = parse_express_reply(body(OMARI_REPLY), KEY, merchant_trace="t", method=Method.OMARI)
+    assert init.omari is not None
+    assert init.omari.otp_reference == "PN-4821"
+    assert init.omari.otp_url == OTP_URL
+    assert init.innbucks is None
+
+
+@pytest.mark.parametrize("missing", ["otpreference", "remoteotpurl"])
+def test_an_omari_reply_without_its_otp_fields_raises(missing: str) -> None:
+    reply = [field for field in OMARI_REPLY if field[0] != missing]
+    with pytest.raises(UnexpectedResponseError, match=missing):
+        parse_express_reply(body(reply), KEY, merchant_trace="t", method=Method.OMARI)
+
+
+def test_otp_request_is_signed_and_posted_to_the_otp_url() -> None:
+    request = build_otp_request(OTP_URL, " 123456 ", CONFIG)
+    assert request.url == OTP_URL
+    assert [key for key, _ in request.fields] == ["id", "otp", "status", "hash"]
+    assert dict(request.fields)["otp"] == "123456"
+    assert verify_hash(request.fields, KEY)
+
+
+def test_an_empty_otp_is_refused() -> None:
+    with pytest.raises(InvalidRequestError, match="otp is empty"):
+        build_otp_request(OTP_URL, "  ", CONFIG)
+
+
+@pytest.mark.parametrize(
+    "url", ["http://www.paynow.co.zw/interface/remoteotp", "https://evil.example/remoteotp"]
+)
+def test_otp_urls_off_paynows_host_are_refused(url: str) -> None:
+    with pytest.raises(InvalidRequestError, match="OTP URLs must be https URLs"):
+        build_otp_request(url, "123456", CONFIG)

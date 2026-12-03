@@ -23,6 +23,9 @@ InnBucks can't be tested this way: Paynow refuses it with
 `PaynowApiError("The ID specified is currently in test mode. This is not permitted for remote InnBucks transactions")`
 until the integration is live.
 
+Paynow publishes no test numbers for O'mari. Once it's enabled on your integration, a test
+payment returns an OTP reference, and a wrong code sent with `submit_otp()` is refused.
+
 A wallet must be enabled on your integration. If it isn't, Paynow refuses the payment with
 `PaynowApiError("The specified ID does not have any ACTIVE 'onemoney' payment method")`.
 

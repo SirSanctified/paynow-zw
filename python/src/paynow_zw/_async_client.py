@@ -170,20 +170,21 @@ class AsyncPaynow(_base.ClientBase):
     ) -> InitResponse:
         """Start an express checkout: the customer approves the payment on their phone.
 
-        Supports EcoCash, OneMoney and InnBucks. For InnBucks, show the customer
+        Supports EcoCash, OneMoney, InnBucks and O'mari. For InnBucks, show the customer
         ``init.innbucks``: the code, a QR code of it, or its deep link, before it expires.
-        Paynow refuses InnBucks while an integration is in test mode. A merchant trace is
-        generated unless you pass one; store it with the payment.
+        Paynow refuses InnBucks while an integration is in test mode. For O'mari, show
+        ``init.omari.otp_reference`` and pass the customer's SMS code to ``submit_otp()``.
+        A merchant trace is generated unless you pass one; store it with the payment.
 
         Args:
             payment: The payment to start. It must have an auth email.
             phone: The customer's mobile number: 07XXXXXXXX, 2637XXXXXXXX or +2637XXXXXXXX.
-            method: ``Method.ECOCASH``, ``Method.ONEMONEY`` or ``Method.INNBUCKS``.
+            method: ``Method.ECOCASH``, ``ONEMONEY``, ``INNBUCKS`` or ``OMARI``.
             merchant_trace: Your unique ID for this attempt, up to 32 characters.
 
         Returns:
-            The instructions or InnBucks code to show the customer, the poll URL and the
-            merchant trace.
+            The instructions, InnBucks code or O'mari OTP reference to show the customer,
+            the poll URL and the merchant trace.
 
         Raises:
             InvalidRequestError: The payment, phone number, method or merchant trace is invalid.
@@ -237,6 +238,40 @@ class AsyncPaynow(_base.ClientBase):
         body = await self._post(
             _core.Request(url, ()), action="polling the payment", retries=_base.READ_RETRIES
         )
+        return _core.parse_status(body, self._config.integration_key)
+
+    async def submit_otp(self, init: InitResponse | str, otp: str) -> StatusResponse:
+        """Finish an O'mari payment with the one-time code Paynow texted the customer.
+
+        Sent once and never retried: Paynow cancels the payment after five wrong codes.
+
+        Args:
+            init: The InitResponse from ``send_mobile()``, or its ``omari.otp_url`` if you
+                stored that and the code arrived in a later request.
+            otp: The code the customer received by SMS.
+
+        Returns:
+            The payment's verified status.
+
+        Raises:
+            InvalidRequestError: The payment isn't an O'mari payment, the OTP URL isn't
+                Paynow's, or the code is empty. Nothing is sent.
+            PaynowApiError: Paynow refused the code, for example because it's wrong.
+            HashMismatchError: Paynow's reply failed verification.
+            UnexpectedResponseError: Paynow's reply wasn't a Paynow status message.
+            TransportError: The request timed out or failed. Poll before asking the
+                customer for the code again.
+
+        Example:
+            ```python
+            init = await paynow.send_mobile(payment, "0781234567", Method.OMARI)
+            status = await paynow.submit_otp(init, otp=code_from_customer)
+            ```
+        """
+        request = _core.build_otp_request(
+            _base.otp_url_of(init), otp, self._config, self._allowed_poll_hosts
+        )
+        body = await self._post(request, action="sending the O'mari code")
         return _core.parse_status(body, self._config.integration_key)
 
     async def trace(self, merchant_trace: str) -> StatusResponse | None:

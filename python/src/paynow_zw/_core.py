@@ -20,7 +20,7 @@ from paynow_zw.errors import (
     PaynowApiError,
     UnexpectedResponseError,
 )
-from paynow_zw.models import InitResponse, InnBucksCode, Payment, StatusResponse
+from paynow_zw.models import InitResponse, InnBucksCode, OmariOtp, Payment, StatusResponse
 
 PAYNOW_HOST = "www.paynow.co.zw"
 INITIATE_URL = f"https://{PAYNOW_HOST}/interface/initiatetransaction"
@@ -28,7 +28,7 @@ REMOTE_URL = f"https://{PAYNOW_HOST}/interface/remotetransaction"
 TRACE_URL = f"https://{PAYNOW_HOST}/interface/trace"
 
 MAX_MERCHANT_TRACE = 32
-MOBILE_METHODS = frozenset({Method.ECOCASH, Method.ONEMONEY, Method.INNBUCKS})
+MOBILE_METHODS = frozenset({Method.ECOCASH, Method.ONEMONEY, Method.INNBUCKS, Method.OMARI})
 # Zimbabwe has kept UTC+2 with no daylight saving; a fixed offset avoids needing tzdata.
 HARARE = timezone(timedelta(hours=2), "CAT")
 INNBUCKS_DEEP_LINK = "com.innbucks.customer://purchase?paymentToken="
@@ -146,7 +146,7 @@ def build_express_request(
         raise InvalidRequestError(f"unknown payment method {method!r}") from None
     if method not in MOBILE_METHODS:
         raise InvalidRequestError(
-            f"send_mobile() supports ecocash, onemoney and innbucks in this version, not {method}"
+            f"send_mobile() supports ecocash, onemoney, innbucks and omari, not {method}"
         )
     if not payment.auth_email:
         raise InvalidRequestError("express checkout needs the payment's auth_email")
@@ -177,8 +177,12 @@ def _check_merchant_trace(merchant_trace: str) -> None:
         raise InvalidRequestError("merchant_trace must be 1 to 32 characters")
 
 
-def check_poll_url(url: str, allowed_hosts: Iterable[str] = (PAYNOW_HOST,)) -> str:
-    """Return url if it's safe to poll: https, on an allowed host, with no credentials or port.
+def check_poll_url(
+    url: str, allowed_hosts: Iterable[str] = (PAYNOW_HOST,), *, kind: str = "poll"
+) -> str:
+    """Return url if it's safe to post to: https, on an allowed host, no credentials or port.
+
+    Used for poll URLs and O'mari OTP URLs, which callers may store and pass back later.
 
     Raises:
         InvalidRequestError: The URL isn't https or isn't on an allowed host.
@@ -196,8 +200,23 @@ def check_poll_url(url: str, allowed_hosts: Iterable[str] = (PAYNOW_HOST,)) -> s
     except ValueError:  # an unreadable port or IPv6 host
         safe = False
     if not safe:
-        raise InvalidRequestError("poll URLs must be https URLs on Paynow's host")
+        raise InvalidRequestError(f"{kind} URLs must be https URLs on Paynow's host")
     return url
+
+
+def build_otp_request(
+    otp_url: str, otp: str, config: Config, allowed_hosts: Iterable[str] = (PAYNOW_HOST,)
+) -> Request:
+    """Build the request that sends an O'mari customer's one-time code to Paynow.
+
+    Raises:
+        InvalidRequestError: The OTP URL isn't Paynow's, or the code is empty.
+    """
+    check_poll_url(otp_url, allowed_hosts, kind="OTP")
+    code = otp.strip()
+    if not code:
+        raise InvalidRequestError("otp is empty")
+    return Request(otp_url, _signed([("id", config.integration_id), ("otp", code)], config))
 
 
 # Replies
@@ -268,7 +287,8 @@ def parse_express_reply(
         PaynowApiError: Paynow answered status=Error.
         HashMismatchError: The reply's hash doesn't match.
         UnexpectedResponseError: The reply isn't a Paynow message or lacks a field, such as
-            an InnBucks reply without its authorization code.
+            an InnBucks reply without its authorization code or an O'mari reply without its
+            OTP reference and URL.
     """
     fields, index = _verified(body, integration_key)
     _expect_ok(index)
@@ -281,11 +301,16 @@ def parse_express_reply(
             expires_at=parse_innbucks_expiry(index.get("authorizationexpires", "")),
             deep_link=INNBUCKS_DEEP_LINK + quote(code, safe=""),
         )
+    omari = None
+    if Method(method) is Method.OMARI:
+        otp_reference, otp_url = _require(index, "otpreference", "remoteotpurl")
+        omari = OmariOtp(otp_reference=otp_reference, otp_url=otp_url)
     return InitResponse(
         poll_url=poll_url,
         instructions=index.get("instructions") or None,
         merchant_trace=merchant_trace,
         innbucks=innbucks,
+        omari=omari,
         raw=fields,
     )
 

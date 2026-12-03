@@ -120,3 +120,15 @@ def test_test_mode_refuses_innbucks(paynow: Paynow, auth_email: str) -> None:
     payment = new_payment(paynow, auth_email)
     with pytest.raises(PaynowApiError, match="test mode"):
         paynow.send_mobile(payment, "0771234567", Method.INNBUCKS)
+
+
+def test_omari_sends_an_otp_and_refuses_a_wrong_code(paynow: Paynow, auth_email: str) -> None:
+    # Skips until O'mari is enabled on the test integration; Paynow publishes no O'mari test
+    # numbers, so this checks the OTP step's shape and that a wrong code is refused.
+    payment = new_payment(paynow, auth_email)
+    init = send_or_skip(paynow, payment, "0781234567", Method.OMARI)
+    assert init.omari is not None
+    assert init.omari.otp_reference
+    assert urlsplit(init.omari.otp_url).hostname == "www.paynow.co.zw"
+    with pytest.raises(PaynowApiError):
+        paynow.submit_otp(init, "000000")

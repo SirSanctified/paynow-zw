@@ -22,6 +22,7 @@ from paynow_zw._core import (
     Config,
     Request,
     build_express_request,
+    build_otp_request,
     build_trace_request,
     build_web_request,
     parse_express_reply,
@@ -80,6 +81,9 @@ def as_json(result: InitResponse | StatusResponse) -> dict[str, Any]:
             "redirect_url": result.redirect_url,
             "instructions": result.instructions,
             "merchant_trace": result.merchant_trace,
+            "omari": None
+            if result.omari is None
+            else {"otp_reference": result.omari.otp_reference, "otp_url": result.omari.otp_url},
             "innbucks": None
             if innbucks is None
             else {
@@ -104,6 +108,14 @@ def check_request(request: Request, expected: dict[str, Any]) -> None:
     assert request.url == expected["url"]
     assert list(request.fields) == as_fields(expected["fields"])
     assert request.body == expected["body"]
+
+
+def check_request_or_error(build: Callable[[], Request], expected: dict[str, Any]) -> None:
+    if "error" in expected:
+        with pytest.raises(ERROR_TYPES[expected["error"]["type"]]):
+            build()
+        return
+    check_request(build(), expected)
 
 
 def check_outcome(
@@ -164,6 +176,13 @@ def test_fixture(case: dict[str, Any]) -> None:
             )
         case "parse_status":
             check_outcome(lambda: parse_status(given["body"], key), expected)
+        case "build_otp_request":
+            check_request_or_error(
+                lambda: build_otp_request(
+                    given["otp_url"], given["otp"], as_config(given["config"], key)
+                ),
+                expected,
+            )
         case "build_trace_request":
             request = build_trace_request(given["merchant_trace"], as_config(given["config"], key))
             check_request(request, expected)

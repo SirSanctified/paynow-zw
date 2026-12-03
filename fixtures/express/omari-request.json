@@ -1,0 +1,41 @@
+{
+  "name": "O'mari express checkout request",
+  "description": "The same shape as EcoCash, with method omari.",
+  "operation": "build_express_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201",
+      "result_url": "https://shop.example/paynow/result",
+      "return_url": "https://shop.example/return"
+    },
+    "payment": {
+      "reference": "BK-1042",
+      "auth_email": "tendai@example.com",
+      "items": [
+        ["Room 4B deposit", "150.00"]
+      ]
+    },
+    "phone": "0781234567",
+    "method": "omari",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/remotetransaction",
+    "fields": [
+      ["id", "1201"],
+      ["reference", "BK-1042"],
+      ["amount", "150.00"],
+      ["additionalinfo", "Room 4B deposit"],
+      ["returnurl", "https://shop.example/return"],
+      ["resulturl", "https://shop.example/paynow/result"],
+      ["authemail", "tendai@example.com"],
+      ["method", "omari"],
+      ["phone", "0781234567"],
+      ["merchanttrace", "0f8fad5bd9cb469fa16570867728950e"],
+      ["status", "Message"],
+      ["hash", "F520F36F12812ECC55F2B8D04F0B7940BEDBBBEF9BE88AF20FD0622D16F676E40222AE1BE02B3E41FD10E902055CE9AEF1F5B36447387BA4BDA920E57144CCB8"]
+    ],
+    "body": "id=1201&reference=BK-1042&amount=150.00&additionalinfo=Room+4B+deposit&returnurl=https%3A%2F%2Fshop.example%2Freturn&resulturl=https%3A%2F%2Fshop.example%2Fpaynow%2Fresult&authemail=tendai%40example.com&method=omari&phone=0781234567&merchanttrace=0f8fad5bd9cb469fa16570867728950e&status=Message&hash=F520F36F12812ECC55F2B8D04F0B7940BEDBBBEF9BE88AF20FD0622D16F676E40222AE1BE02B3E41FD10E902055CE9AEF1F5B36447387BA4BDA920E57144CCB8"
+  }
+}

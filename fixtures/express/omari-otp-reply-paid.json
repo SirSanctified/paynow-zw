@@ -1,0 +1,17 @@
+{
+  "name": "O'mari OTP reply for a correct code",
+  "description": "A status message, parsed like a poll reply. Built from Paynow's docs; O'mari hasn't been run against Paynow yet.",
+  "operation": "parse_status",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "reference=BK-1042&paynowreference=1169&amount=150.00&status=Paid&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=FA42150B8D72C790F19FAE21480F1BD16627A19FDFE0CB1C4B41ADD5909B41F11DA9007AC102A7F6AFDE38BBB85FE21116398FF6F3AFA63A75DEE15F30DD3B7D"
+  },
+  "expected": {
+    "result": {
+      "reference": "BK-1042",
+      "status": "Paid",
+      "paid": true,
+      "amount": "150.00"
+    }
+  }
+}
