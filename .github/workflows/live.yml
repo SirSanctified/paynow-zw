@@ -1,0 +1,30 @@
+name: Live tests
+on:
+  # Turn the nightly run on at v0.3, once tests/live/ has tests: with none,
+  # `pytest -m live` exits non-zero and the failure step opens an issue every night.
+  # schedule:
+  #   - cron: '17 3 * * *'   # 05:17 in Harare
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    environment: paynow-test   # secrets only; restrict it to main, no required reviewer
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run pytest -m live
+        env:
+          PAYNOW_TEST_INTEGRATION_ID: ${{ secrets.PAYNOW_TEST_INTEGRATION_ID }}
+          PAYNOW_TEST_INTEGRATION_KEY: ${{ secrets.PAYNOW_TEST_INTEGRATION_KEY }}
+          PAYNOW_TEST_AUTH_EMAIL: ${{ secrets.PAYNOW_TEST_AUTH_EMAIL }}
+      - if: failure()
+        run: gh issue create --title "Nightly live tests failed" --body "$RUN_URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -1,0 +1,8 @@
+# Keep gitleaks' default rules; allow only Paynow's published example integration key,
+# which the fixtures and tests use on purpose. It is in Paynow's public hashing guide.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Paynow's published example integration key"
+regexes = ['''3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977''']

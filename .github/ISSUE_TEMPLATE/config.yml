@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help
+    url: https://github.com/SirSanctified/paynow-zw/discussions
+    about: Ask in Discussions.
+  - name: Problem with Paynow itself
+    url: https://developers.paynow.co.zw
+    about: Failed payments inside Paynow, settlements and account issues are for Paynow support.

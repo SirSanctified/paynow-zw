@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something paynow-zw should do
+labels:
+  - enhancement
+  - needs-triage
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like the API to look like?
+      render: python
+  - type: input
+    id: paynow-docs
+    attributes:
+      label: Link to the Paynow docs this relies on, if any

@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in paynow-zw doesn't work as documented
+labels:
+  - bug
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problem? Don't file it here; follow SECURITY.md.
+        Never paste a real integration key, phone number or customer email.
+  - type: input
+    id: version
+    attributes:
+      label: paynow-zw version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: '3.13'
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: Payment method
+      options:
+        - Web checkout
+        - EcoCash
+        - OneMoney
+        - InnBucks
+        - O'mari
+        - Visa/Mastercard token
+        - Zimswitch token
+        - Not payment-specific
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Paynow mode
+      options:
+        - Test mode
+        - Live
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Smallest code that shows the problem
+      render: python
+  - type: textarea
+    id: output
+    attributes:
+      label: Error or Paynow reply, with keys, phone numbers and emails removed
+      render: text
