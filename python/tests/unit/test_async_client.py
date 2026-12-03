@@ -255,3 +255,13 @@ async def test_a_callers_client_keeps_its_timeout_unless_one_is_passed() -> None
     await AsyncPaynow("1201", KEY, http_client=http).poll(POLL_URL)
     await AsyncPaynow("1201", KEY, http_client=http, timeout=2.0).poll(POLL_URL)
     assert [r.extensions["timeout"]["read"] for r in recorder.requests] == [7.0, 2.0]
+
+
+async def test_send_mobile_for_innbucks_returns_the_code() -> None:
+    paynow, _ = client(
+        reply([("status", "Ok"), ("authorizationcode", "987654"), ("pollurl", POLL_URL)])
+    )
+    payment = paynow.create_payment("INV-1", auth_email="tendai@example.com").add("Item", "1.00")
+    init = await paynow.send_mobile(payment, "0771234567", Method.INNBUCKS)
+    assert init.innbucks is not None
+    assert init.innbucks.deep_link.endswith("paymentToken=987654")

@@ -25,7 +25,7 @@ from paynow_zw.errors import (
     TransportError,
     UnexpectedResponseError,
 )
-from paynow_zw.models import InitResponse, LineItem, Payment, StatusResponse
+from paynow_zw.models import InitResponse, InnBucksCode, LineItem, Payment, StatusResponse
 
 __version__: str = version("paynow-zw")
 
@@ -33,6 +33,7 @@ __all__ = [
     "AsyncPaynow",
     "HashMismatchError",
     "InitResponse",
+    "InnBucksCode",
     "InvalidRequestError",
     "LineItem",
     "Method",

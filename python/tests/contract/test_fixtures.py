@@ -11,6 +11,7 @@ from paynow_zw import (
     HashMismatchError,
     InitResponse,
     InvalidRequestError,
+    Method,
     Payment,
     PaynowApiError,
     PaynowError,
@@ -73,11 +74,21 @@ def as_payment(raw: dict[str, Any]) -> Payment:
 
 def as_json(result: InitResponse | StatusResponse) -> dict[str, Any]:
     if isinstance(result, InitResponse):
+        innbucks = result.innbucks
         return {
             "poll_url": result.poll_url,
             "redirect_url": result.redirect_url,
             "instructions": result.instructions,
             "merchant_trace": result.merchant_trace,
+            "innbucks": None
+            if innbucks is None
+            else {
+                "authorization_code": innbucks.authorization_code,
+                "expires_at": None
+                if innbucks.expires_at is None
+                else innbucks.expires_at.isoformat(),
+                "deep_link": innbucks.deep_link,
+            },
         }
     return {
         "reference": result.reference,
@@ -144,8 +155,12 @@ def test_fixture(case: dict[str, Any]) -> None:
             check_outcome(lambda: parse_web_reply(given["body"], key), expected)
         case "parse_express_reply":
             trace = given["merchant_trace"]
+            method = Method(given.get("method", "ecocash"))
             check_outcome(
-                lambda: parse_express_reply(given["body"], key, merchant_trace=trace), expected
+                lambda: parse_express_reply(
+                    given["body"], key, merchant_trace=trace, method=method
+                ),
+                expected,
             )
         case "parse_status":
             check_outcome(lambda: parse_status(given["body"], key), expected)

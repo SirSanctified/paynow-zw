@@ -1,0 +1,20 @@
+{
+  "name": "InnBucks reply with an expiry in another form",
+  "description": "An expiry that can't be read gives null rather than losing a payment Paynow created.",
+  "operation": "parse_express_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Ok&authorizationcode=123456789&authorizationexpires=2026-12-03T14%3A05&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=EE17E16F781E74E43327DA14BBEE6FA54A59E6327FBF467E4160A2230C99DBB821EB157E58A2F663E58F881FC73C652B31E7EEA26408760DDEF64FC4E973EEE5",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e",
+    "method": "innbucks"
+  },
+  "expected": {
+    "result": {
+      "innbucks": {
+        "authorization_code": "123456789",
+        "expires_at": null,
+        "deep_link": "com.innbucks.customer://purchase?paymentToken=123456789"
+      }
+    }
+  }
+}

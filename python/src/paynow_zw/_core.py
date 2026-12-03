@@ -7,8 +7,9 @@ port copies it. Every function is checked against the cases in the repository's 
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from paynow_zw._hashing import make_hash, verify_hash
 from paynow_zw._wire import decode, encode
@@ -19,7 +20,7 @@ from paynow_zw.errors import (
     PaynowApiError,
     UnexpectedResponseError,
 )
-from paynow_zw.models import InitResponse, Payment, StatusResponse
+from paynow_zw.models import InitResponse, InnBucksCode, Payment, StatusResponse
 
 PAYNOW_HOST = "www.paynow.co.zw"
 INITIATE_URL = f"https://{PAYNOW_HOST}/interface/initiatetransaction"
@@ -27,11 +28,23 @@ REMOTE_URL = f"https://{PAYNOW_HOST}/interface/remotetransaction"
 TRACE_URL = f"https://{PAYNOW_HOST}/interface/trace"
 
 MAX_MERCHANT_TRACE = 32
-WALLET_METHODS = frozenset({Method.ECOCASH, Method.ONEMONEY})
+MOBILE_METHODS = frozenset({Method.ECOCASH, Method.ONEMONEY, Method.INNBUCKS})
+# Zimbabwe has kept UTC+2 with no daylight saving; a fixed offset avoids needing tzdata.
+HARARE = timezone(timedelta(hours=2), "CAT")
+INNBUCKS_DEEP_LINK = "com.innbucks.customer://purchase?paymentToken="
 
 _PHONE = re.compile(r"(?:\+?263|0)(7\d{8})")
 _PHONE_SEPARATORS = re.compile(r"[\s\-()]")
 _AMOUNT = re.compile(r"\d+(?:\.\d+)?")
+# Paynow's InnBucks expiry, d-MMM-yyyy HH:mm, such as 3-Dec-2026 14:05.
+_INNBUCKS_EXPIRY = re.compile(r"(\d{1,2})-([A-Za-z]{3})-(\d{4}) (\d{1,2}):(\d{2})")
+_MONTHS = {
+    name: number
+    for number, name in enumerate(
+        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"],
+        start=1,
+    )
+}
 
 Fields = tuple[tuple[str, str], ...]
 
@@ -131,9 +144,9 @@ def build_express_request(
         method = Method(method)
     except ValueError:
         raise InvalidRequestError(f"unknown payment method {method!r}") from None
-    if method not in WALLET_METHODS:
+    if method not in MOBILE_METHODS:
         raise InvalidRequestError(
-            f"send_mobile() supports ecocash and onemoney in this version, not {method}"
+            f"send_mobile() supports ecocash, onemoney and innbucks in this version, not {method}"
         )
     if not payment.auth_email:
         raise InvalidRequestError("express checkout needs the payment's auth_email")
@@ -247,24 +260,53 @@ def parse_web_reply(body: bytes | str, integration_key: str) -> InitResponse:
 
 
 def parse_express_reply(
-    body: bytes | str, integration_key: str, *, merchant_trace: str
+    body: bytes | str, integration_key: str, *, merchant_trace: str, method: Method
 ) -> InitResponse:
     """Parse Paynow's reply to an express checkout request.
 
     Raises:
         PaynowApiError: Paynow answered status=Error.
         HashMismatchError: The reply's hash doesn't match.
-        UnexpectedResponseError: The reply isn't a Paynow message or lacks a field.
+        UnexpectedResponseError: The reply isn't a Paynow message or lacks a field, such as
+            an InnBucks reply without its authorization code.
     """
     fields, index = _verified(body, integration_key)
     _expect_ok(index)
     (poll_url,) = _require(index, "pollurl")
+    innbucks = None
+    if Method(method) is Method.INNBUCKS:
+        (code,) = _require(index, "authorizationcode")
+        innbucks = InnBucksCode(
+            authorization_code=code,
+            expires_at=parse_innbucks_expiry(index.get("authorizationexpires", "")),
+            deep_link=INNBUCKS_DEEP_LINK + quote(code, safe=""),
+        )
     return InitResponse(
         poll_url=poll_url,
         instructions=index.get("instructions") or None,
         merchant_trace=merchant_trace,
+        innbucks=innbucks,
         raw=fields,
     )
+
+
+def parse_innbucks_expiry(text: str) -> datetime | None:
+    """Read Paynow's InnBucks expiry, such as ``3-Dec-2026 14:05``, as Harare time.
+
+    Month names are read in English whatever the system locale. Returns None for text in any
+    other form, so a payment Paynow created is never lost to an unreadable expiry.
+    """
+    match = _INNBUCKS_EXPIRY.fullmatch(text.strip())
+    if match is None:
+        return None
+    day, month_name, year, hour, minute = match.groups()
+    month = _MONTHS.get(month_name.lower())
+    if month is None:
+        return None
+    try:
+        return datetime(int(year), month, int(day), int(hour), int(minute), tzinfo=HARARE)
+    except ValueError:  # such as 31-Feb or 25:00
+        return None
 
 
 def _expect_ok(index: dict[str, str]) -> None:

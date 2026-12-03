@@ -1,12 +1,13 @@
 """Payment, LineItem and the typed results, InitResponse and StatusResponse."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 from paynow_zw.enums import Status
 from paynow_zw.errors import InvalidRequestError
 
-__all__ = ["InitResponse", "LineItem", "Payment", "StatusResponse"]
+__all__ = ["InitResponse", "InnBucksCode", "LineItem", "Payment", "StatusResponse"]
 
 _CENTS = Decimal("0.01")
 
@@ -131,6 +132,32 @@ class Payment:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class InnBucksCode:
+    """What an InnBucks customer needs to approve a payment in the InnBucks app.
+
+    Show the code, a QR code of it, or a button that opens the deep link on the customer's
+    phone. paynow-zw doesn't draw QR codes; any QR library can, from ``authorization_code``.
+
+    Attributes:
+        authorization_code: The code the customer enters or scans in the InnBucks app.
+        expires_at: When the code stops working, in Harare time (UTC+2). None if Paynow's
+            expiry text couldn't be read; the text is still in ``InitResponse.raw``.
+        deep_link: A link that opens the payment in the InnBucks app.
+
+    Example:
+        ```python
+        init = paynow.send_mobile(payment, "0771234567", Method.INNBUCKS)
+        code = init.innbucks
+        show_customer(code.authorization_code, code.deep_link, code.expires_at)
+        ```
+    """
+
+    authorization_code: str
+    expires_at: datetime | None
+    deep_link: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class InitResponse:
     """Paynow's answer to starting a payment.
 
@@ -140,6 +167,7 @@ class InitResponse:
         instructions: For EcoCash and OneMoney, text to show the customer.
         merchant_trace: For express checkout, the trace sent with the request. Store it with
             the payment.
+        innbucks: For InnBucks, the code the customer approves the payment with.
         raw: Every field of Paynow's reply, in order, for anything not modelled here.
 
     Example:
@@ -154,6 +182,7 @@ class InitResponse:
     redirect_url: str | None = None
     instructions: str | None = None
     merchant_trace: str | None = None
+    innbucks: InnBucksCode | None = None
     raw: tuple[tuple[str, str], ...] = ()
 
 

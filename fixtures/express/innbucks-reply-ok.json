@@ -1,0 +1,22 @@
+{
+  "name": "InnBucks reply",
+  "description": "Built from Paynow's docs: test mode refuses InnBucks, so no real reply has been seen. The expiry is d-MMM-yyyy HH:mm in Harare time (UTC+2).",
+  "operation": "parse_express_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Ok&authorizationcode=123456789&authorizationexpires=3-Dec-2026+14%3A05&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=871063AB664DB3E72875FBD0613AF202E9960D09D7F0EEF4F8FC34463882ACD2EB843CE5ECBD2290655240C94EE0D858C6B1403818C4D9CC9F396BEBC73B7879",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e",
+    "method": "innbucks"
+  },
+  "expected": {
+    "result": {
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995",
+      "merchant_trace": "0f8fad5bd9cb469fa16570867728950e",
+      "innbucks": {
+        "authorization_code": "123456789",
+        "expires_at": "2026-12-03T14:05:00+02:00",
+        "deep_link": "com.innbucks.customer://purchase?paymentToken=123456789"
+      }
+    }
+  }
+}

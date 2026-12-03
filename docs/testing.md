@@ -19,6 +19,10 @@ are what paynow-zw's live tests see, which is slower than Paynow's docs say.
 The reply's `instructions` names the test case, for example
 `This is a test transaction. Test Case: Success`.
 
+InnBucks can't be tested this way: Paynow refuses it with
+`PaynowApiError("The ID specified is currently in test mode. This is not permitted for remote InnBucks transactions")`
+until the integration is live.
+
 A wallet must be enabled on your integration. If it isn't, Paynow refuses the payment with
 `PaynowApiError("The specified ID does not have any ACTIVE 'onemoney' payment method")`.
 

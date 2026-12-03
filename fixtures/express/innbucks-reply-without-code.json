@@ -1,0 +1,16 @@
+{
+  "name": "InnBucks reply without a code",
+  "description": "The customer can't pay without the authorization code, so the reply is refused.",
+  "operation": "parse_express_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Ok&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=3D09D99CABFC3B80D73A6333731348E5DD9A8C133FC2FD97DE30965758E043D24403BCF5676EDC4484CCB0C868A385DAD0F8E6E17BF1DDF6DD1AD5F5D9FAE518",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e",
+    "method": "innbucks"
+  },
+  "expected": {
+    "error": {
+      "type": "unexpected_response"
+    }
+  }
+}

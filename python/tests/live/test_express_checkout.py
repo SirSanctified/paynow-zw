@@ -112,3 +112,11 @@ def test_trace_finds_an_express_checkout(paynow: Paynow, started: dict[str, Star
 
 def test_trace_of_an_unknown_trace_is_none(paynow: Paynow) -> None:
     assert paynow.trace(uuid.uuid4().hex) is None
+
+
+def test_test_mode_refuses_innbucks(paynow: Paynow, auth_email: str) -> None:
+    # Paynow doesn't allow InnBucks for integrations in test mode, so this pins that refusal;
+    # the InnBucks reply itself is covered by fixtures built from Paynow's docs.
+    payment = new_payment(paynow, auth_email)
+    with pytest.raises(PaynowApiError, match="test mode"):
+        paynow.send_mobile(payment, "0771234567", Method.INNBUCKS)

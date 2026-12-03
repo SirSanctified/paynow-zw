@@ -173,17 +173,20 @@ class Paynow(_base.ClientBase):
     ) -> InitResponse:
         """Start an express checkout: the customer approves the payment on their phone.
 
-        Supports EcoCash and OneMoney. A merchant trace is generated unless you pass one;
-        store it with the payment.
+        Supports EcoCash, OneMoney and InnBucks. For InnBucks, show the customer
+        ``init.innbucks``: the code, a QR code of it, or its deep link, before it expires.
+        Paynow refuses InnBucks while an integration is in test mode. A merchant trace is
+        generated unless you pass one; store it with the payment.
 
         Args:
             payment: The payment to start. It must have an auth email.
             phone: The customer's mobile number: 07XXXXXXXX, 2637XXXXXXXX or +2637XXXXXXXX.
-            method: ``Method.ECOCASH`` or ``Method.ONEMONEY``.
+            method: ``Method.ECOCASH``, ``Method.ONEMONEY`` or ``Method.INNBUCKS``.
             merchant_trace: Your unique ID for this attempt, up to 32 characters.
 
         Returns:
-            The instructions to show the customer, the poll URL and the merchant trace.
+            The instructions or InnBucks code to show the customer, the poll URL and the
+            merchant trace.
 
         Raises:
             InvalidRequestError: The payment, phone number, method or merchant trace is invalid.
@@ -205,7 +208,9 @@ class Paynow(_base.ClientBase):
             payment, phone, method, self._config, merchant_trace=trace
         )
         body = self._post(request, action="starting the payment", merchant_trace=trace)
-        return _core.parse_express_reply(body, self._config.integration_key, merchant_trace=trace)
+        return _core.parse_express_reply(
+            body, self._config.integration_key, merchant_trace=trace, method=method
+        )
 
     def poll(self, poll_url: str) -> StatusResponse:
         """Ask Paynow for a payment's current status, once.

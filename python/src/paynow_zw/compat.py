@@ -26,6 +26,7 @@ from paynow_zw._client import Paynow as _Paynow
 from paynow_zw.enums import Method
 from paynow_zw.errors import HashMismatchError, InvalidRequestError, PaynowApiError
 from paynow_zw.models import InitResponse as _InitResponse
+from paynow_zw.models import InnBucksCode
 from paynow_zw.models import Payment as _Payment
 from paynow_zw.models import StatusResponse as _StatusResponse
 
@@ -120,6 +121,7 @@ class InitResponse:
         instructions: For EcoCash and OneMoney, text to show the customer.
         instruction: The same text, under the official package's misspelt name.
         merchant_trace: For express checkout, the trace sent with the request.
+        innbucks: For InnBucks, the code, expiry and deep link to show the customer.
         hash: Whether Paynow's reply carried a hash. Replies with a bad hash raise instead.
         data: Paynow's reply fields by key, as the official package kept them.
     """
@@ -133,6 +135,7 @@ class InitResponse:
         self.poll_url: str | None = None
         self.instructions: str | None = None
         self.merchant_trace: str | None = None
+        self.innbucks: InnBucksCode | None = None
         self.data: dict[str, str] = {"status": "Error", "error": error or ""}
         if response is not None:
             self.data = dict(response.raw)
@@ -140,6 +143,7 @@ class InitResponse:
             self.poll_url = response.poll_url
             self.instructions = response.instructions
             self.merchant_trace = response.merchant_trace
+            self.innbucks = response.innbucks
         self.has_redirect: bool = self.redirect_url is not None
         self.instruction: str | None = self.instructions
         self.hash: bool = response is not None
@@ -263,7 +267,7 @@ class Paynow:
         return self._initiate(lambda native: self._paynow.send(native), payment)
 
     def send_mobile(self, payment: Payment, phone: str, method: str) -> InitResponse:
-        """Start an EcoCash or OneMoney express checkout.
+        """Start an EcoCash, OneMoney or InnBucks express checkout.
 
         Returns:
             The response; when Paynow refuses the payment, ``success`` is False and ``error``

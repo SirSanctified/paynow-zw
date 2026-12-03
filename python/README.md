@@ -1,7 +1,7 @@
 # paynow-zw
 
 Typed, tested Python client for [Paynow Zimbabwe](https://www.paynow.co.zw): web checkout,
-EcoCash and OneMoney, with every message hash-checked. InnBucks, O'mari and card tokens are next.
+EcoCash, OneMoney and InnBucks, with every message hash-checked. O'mari and card tokens are next.
 
 [![PyPI](https://img.shields.io/pypi/v/paynow-zw)](https://pypi.org/project/paynow-zw/)
 [![Python](https://img.shields.io/pypi/pyversions/paynow-zw)](https://pypi.org/project/paynow-zw/)
@@ -46,13 +46,13 @@ print(update.status, update.paid)
 | --- | --- |
 | Web checkout (redirect) | Yes |
 | EcoCash and OneMoney | Yes |
+| InnBucks: code, expiry and app deep link | Yes, from Paynow's docs: test mode refuses InnBucks |
 | Result-URL verification and polling | Yes |
 | `trace()` to find an express checkout after a timeout | Yes |
 | Sync and async clients (`Paynow`, `AsyncPaynow`) | Yes |
 | Full type hints | Yes |
 | `paynow_zw.compat`, a one-import switch from the official `paynow` package | Yes |
 | Card tokenising on web checkout | Planned |
-| InnBucks: code, expiry and app deep link | Planned |
 | O'mari, including the OTP step | Planned |
 | Visa/Mastercard and Zimswitch tokens | Planned |
 

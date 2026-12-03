@@ -251,3 +251,14 @@ def test_the_key_never_appears_in_repr() -> None:
     paynow = Paynow("1201", KEY, "https://a.example/r", "https://a.example/p")
     assert repr(paynow) == "Paynow(integration_id='1201')"
     assert KEY not in repr(paynow)
+
+
+def test_send_mobile_for_innbucks_exposes_the_code() -> None:
+    paynow, _ = client(
+        reply([("status", "Ok"), ("authorizationcode", "123456789"), ("pollurl", POLL_URL)])
+    )
+    payment = paynow.create_payment("Order 1", "customer@example.com").add("Bananas", "2.50")
+    response = paynow.send_mobile(payment, "0771234567", "innbucks")
+    assert response.success
+    assert response.innbucks is not None
+    assert response.innbucks.authorization_code == "123456789"

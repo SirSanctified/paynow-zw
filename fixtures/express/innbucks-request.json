@@ -1,0 +1,41 @@
+{
+  "name": "InnBucks express checkout request",
+  "description": "The same shape as EcoCash, with method innbucks.",
+  "operation": "build_express_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201",
+      "result_url": "https://shop.example/paynow/result",
+      "return_url": "https://shop.example/return"
+    },
+    "payment": {
+      "reference": "BK-1042",
+      "auth_email": "tendai@example.com",
+      "items": [
+        ["Room 4B deposit", "150.00"]
+      ]
+    },
+    "phone": "0771234567",
+    "method": "innbucks",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/remotetransaction",
+    "fields": [
+      ["id", "1201"],
+      ["reference", "BK-1042"],
+      ["amount", "150.00"],
+      ["additionalinfo", "Room 4B deposit"],
+      ["returnurl", "https://shop.example/return"],
+      ["resulturl", "https://shop.example/paynow/result"],
+      ["authemail", "tendai@example.com"],
+      ["method", "innbucks"],
+      ["phone", "0771234567"],
+      ["merchanttrace", "0f8fad5bd9cb469fa16570867728950e"],
+      ["status", "Message"],
+      ["hash", "3A2241FA60525EC24321F1F532AE8521DAA62169872F8491BF26C7C4684BFC132D9642AF9BF6C216A62CB4EFDC3C811AE74188241A9CDE7B57826741FC3E7154"]
+    ],
+    "body": "id=1201&reference=BK-1042&amount=150.00&additionalinfo=Room+4B+deposit&returnurl=https%3A%2F%2Fshop.example%2Freturn&resulturl=https%3A%2F%2Fshop.example%2Fpaynow%2Fresult&authemail=tendai%40example.com&method=innbucks&phone=0771234567&merchanttrace=0f8fad5bd9cb469fa16570867728950e&status=Message&hash=3A2241FA60525EC24321F1F532AE8521DAA62169872F8491BF26C7C4684BFC132D9642AF9BF6C216A62CB4EFDC3C811AE74188241A9CDE7B57826741FC3E7154"
+  }
+}

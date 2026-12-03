@@ -1,4 +1,5 @@
 from collections.abc import Callable, Mapping
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -13,6 +14,7 @@ from paynow_zw import (
     UnexpectedResponseError,
 )
 from paynow_zw._core import (
+    HARARE,
     INITIATE_URL,
     REMOTE_URL,
     Config,
@@ -21,6 +23,7 @@ from paynow_zw._core import (
     check_poll_url,
     normalise_phone,
     parse_express_reply,
+    parse_innbucks_expiry,
     parse_status,
     parse_web_reply,
 )
@@ -160,7 +163,7 @@ def test_express_needs_an_auth_email() -> None:
 
 
 @pytest.mark.parametrize(
-    "method", [Method.INNBUCKS, Method.OMARI, Method.VISA_MASTERCARD, Method.ZIMSWITCH, "bitcoin"]
+    "method", [Method.OMARI, Method.VISA_MASTERCARD, Method.ZIMSWITCH, "bitcoin"]
 )
 def test_express_refuses_methods_this_version_cannot_complete(method: Method) -> None:
     with pytest.raises(InvalidRequestError):
@@ -296,7 +299,7 @@ def test_unsigned_ok_reply_raises_hash_mismatch() -> None:
 
 def test_express_reply_keeps_instructions_and_trace() -> None:
     reply = [("status", "Ok"), ("instructions", "Dial *151*2*4# to approve"), ("pollurl", POLL_URL)]
-    init = parse_express_reply(body(reply), KEY, merchant_trace="abc")
+    init = parse_express_reply(body(reply), KEY, merchant_trace="abc", method=Method.ECOCASH)
     assert init.instructions == "Dial *151*2*4# to approve"
     assert init.merchant_trace == "abc"
     assert init.poll_url == POLL_URL
@@ -305,7 +308,10 @@ def test_express_reply_keeps_instructions_and_trace() -> None:
 
 def test_express_reply_without_instructions() -> None:
     init = parse_express_reply(
-        body([("status", "Ok"), ("pollurl", POLL_URL)]), KEY, merchant_trace="abc"
+        body([("status", "Ok"), ("pollurl", POLL_URL)]),
+        KEY,
+        merchant_trace="abc",
+        method=Method.ECOCASH,
     )
     assert init.instructions is None
 
@@ -374,3 +380,82 @@ def test_error_poll_reply_raises_api_error() -> None:
 def test_malformed_status_updates_raise_unexpected_response(fields: list[tuple[str, str]]) -> None:
     with pytest.raises(UnexpectedResponseError):
         parse_status(body(fields), KEY)
+
+
+# InnBucks
+
+
+INNBUCKS_REPLY = [
+    ("status", "Ok"),
+    ("authorizationcode", "123456789"),
+    ("authorizationexpires", "3-Dec-2026 14:05"),
+    ("pollurl", POLL_URL),
+]
+
+
+def test_innbucks_request_uses_the_innbucks_method() -> None:
+    request = build_express_request(
+        payment(), "0771234567", Method.INNBUCKS, CONFIG, merchant_trace="t"
+    )
+    assert dict(request.fields)["method"] == "innbucks"
+    assert request.url == REMOTE_URL
+
+
+def test_innbucks_reply_gives_the_code_expiry_and_deep_link() -> None:
+    init = parse_express_reply(
+        body(INNBUCKS_REPLY), KEY, merchant_trace="t", method=Method.INNBUCKS
+    )
+    assert init.innbucks is not None
+    assert init.innbucks.authorization_code == "123456789"
+    assert init.innbucks.expires_at == datetime(2026, 12, 3, 14, 5, tzinfo=HARARE)
+    assert init.innbucks.expires_at.utcoffset() == timedelta(hours=2)
+    assert init.innbucks.deep_link == "com.innbucks.customer://purchase?paymentToken=123456789"
+    assert init.poll_url == POLL_URL
+
+
+def test_innbucks_deep_link_encodes_the_code() -> None:
+    reply = [("status", "Ok"), ("authorizationcode", "AB 12/3"), ("pollurl", POLL_URL)]
+    init = parse_express_reply(body(reply), KEY, merchant_trace="t", method=Method.INNBUCKS)
+    assert init.innbucks is not None
+    assert init.innbucks.deep_link.endswith("paymentToken=AB%2012%2F3")
+    assert init.innbucks.expires_at is None
+
+
+def test_an_innbucks_reply_without_a_code_raises() -> None:
+    reply = [("status", "Ok"), ("pollurl", POLL_URL)]
+    with pytest.raises(UnexpectedResponseError, match="authorizationcode"):
+        parse_express_reply(body(reply), KEY, merchant_trace="t", method=Method.INNBUCKS)
+
+
+def test_other_methods_have_no_innbucks_code() -> None:
+    init = parse_express_reply(body(INNBUCKS_REPLY), KEY, merchant_trace="t", method=Method.ECOCASH)
+    assert init.innbucks is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("3-Dec-2026 14:05", datetime(2026, 12, 3, 14, 5, tzinfo=HARARE)),
+        ("03-Dec-2026 09:30", datetime(2026, 12, 3, 9, 30, tzinfo=HARARE)),
+        ("3-dec-2026 9:30", datetime(2026, 12, 3, 9, 30, tzinfo=HARARE)),
+        ("31-JAN-2027 23:59", datetime(2027, 1, 31, 23, 59, tzinfo=HARARE)),
+        (" 3-Dec-2026 14:05 ", datetime(2026, 12, 3, 14, 5, tzinfo=HARARE)),
+    ],
+)
+def test_innbucks_expiry_formats(text: str, expected: datetime) -> None:
+    assert parse_innbucks_expiry(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "2026-12-03T14:05:00",
+        "3-Dez-2026 14:05",
+        "31-Feb-2027 10:00",
+        "3-Dec-2026 25:00",
+        "3-Dec-2026",
+    ],
+)
+def test_unreadable_innbucks_expiry_is_none(text: str) -> None:
+    assert parse_innbucks_expiry(text) is None

@@ -465,3 +465,23 @@ def test_a_timed_out_express_checkout_can_be_traced(sleeps: list[float]) -> None
     assert status is not None
     assert status.status is Status.SENT
     assert traced == [trace]
+
+
+def test_send_mobile_for_innbucks_returns_the_code() -> None:
+    paynow, recorder = client(
+        reply(
+            [
+                ("status", "Ok"),
+                ("authorizationcode", "123456789"),
+                ("authorizationexpires", "3-Dec-2026 14:05"),
+                ("pollurl", POLL_URL),
+            ]
+        )
+    )
+    payment = paynow.create_payment("INV-1", auth_email="tendai@example.com").add("Item", "1.00")
+    init = paynow.send_mobile(payment, "0771234567", Method.INNBUCKS)
+    assert init.innbucks is not None
+    assert init.innbucks.authorization_code == "123456789"
+    assert init.innbucks.expires_at is not None
+    assert init.innbucks.expires_at.isoformat() == "2026-12-03T14:05:00+02:00"
+    assert dict(decode(recorder.requests[0].content))["method"] == "innbucks"
