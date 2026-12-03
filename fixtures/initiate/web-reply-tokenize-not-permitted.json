@@ -1,0 +1,15 @@
+{
+  "name": "Tokenize refused",
+  "description": "Paynow's reply, seen in test mode in December 2026, for a merchant not approved to tokenize.",
+  "operation": "parse_web_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Error&error=You+are+not+permitted+to+tokenize+payment+instruments"
+  },
+  "expected": {
+    "error": {
+      "type": "api_error",
+      "message": "You are not permitted to tokenize payment instruments"
+    }
+  }
+}

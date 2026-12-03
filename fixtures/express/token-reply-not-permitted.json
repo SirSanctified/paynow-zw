@@ -1,0 +1,17 @@
+{
+  "name": "Token payment refused",
+  "description": "Paynow's reply, seen in test mode in December 2026, for a merchant not approved for tokens.",
+  "operation": "parse_express_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Error&error=The+use+of+tokenized+transactions+is+not+permitted+for+your+merchant",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e",
+    "method": "zimswitch"
+  },
+  "expected": {
+    "error": {
+      "type": "api_error",
+      "message": "The use of tokenized transactions is not permitted for your merchant"
+    }
+  }
+}

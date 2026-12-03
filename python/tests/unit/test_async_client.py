@@ -292,3 +292,21 @@ async def test_omari_payment_finishes_with_the_customers_code(sleeps: list[float
         await paynow.submit_otp(otp_url, "123456")
     assert len(recorder.requests) == 1
     assert sleeps == []
+
+
+async def test_send_token_and_tokenize() -> None:
+    paynow, recorder = client(
+        reply(
+            [
+                ("status", "Ok"),
+                ("browserurl", "https://www.paynow.co.zw/pay/1"),
+                ("pollurl", POLL_URL),
+            ]
+        )
+    )
+    await paynow.send(paynow.create_payment("INV-1").add("Item", "1.00"), tokenize=True)
+    payment = paynow.create_payment("INV-2", auth_email="tendai@example.com").add("Item", "1.00")
+    init = await paynow.send_token(payment, "{token}", Method.VISA_MASTERCARD)
+    assert init.merchant_trace is not None
+    assert dict(decode(recorder.requests[0].content))["tokenize"] == "true"
+    assert dict(decode(recorder.requests[1].content))["token"] == "{token}"

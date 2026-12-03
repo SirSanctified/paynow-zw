@@ -135,11 +135,14 @@ class Paynow(_base.ClientBase):
         if self._owns_http:
             self._http.close()
 
-    def send(self, payment: Payment) -> InitResponse:
+    def send(self, payment: Payment, *, tokenize: bool = False) -> InitResponse:
         """Start a web checkout: Paynow returns a page to send the customer to.
 
         Args:
             payment: The payment to start.
+            tokenize: Ask Paynow for a token of the customer's card, returned in the status
+                update, to charge later with ``send_token()``. Paynow must approve
+                tokenising for your merchant account first. Not yet tested against Paynow.
 
         Returns:
             The redirect URL to send the customer to, and the poll URL to store.
@@ -159,7 +162,7 @@ class Paynow(_base.ClientBase):
             return redirect(init.redirect_url)
             ```
         """
-        request = _core.build_web_request(payment, self._config)
+        request = _core.build_web_request(payment, self._config, tokenize=tokenize)
         body = self._post(request, action="starting the payment")
         return _core.parse_web_reply(body, self._config.integration_key)
 
@@ -246,8 +249,57 @@ class Paynow(_base.ClientBase):
         )
         return _core.parse_status(body, self._config.integration_key)
 
+    def send_token(
+        self,
+        payment: Payment,
+        token: str,
+        method: Method,
+        *,
+        merchant_trace: str | None = None,
+    ) -> InitResponse:
+        """Charge a saved Visa/Mastercard or Zimswitch card token.
+
+        Not yet tested against Paynow: built from Paynow's docs.
+
+        The token comes from a web checkout sent with ``tokenize=True``. Paynow must approve
+        tokenising for your merchant account first. A merchant trace is generated unless you
+        pass one; store it with the payment.
+
+        Args:
+            payment: The payment to charge. It must have an auth email.
+            token: The card token from ``StatusResponse.token``.
+            method: ``Method.VISA_MASTERCARD`` or ``Method.ZIMSWITCH``.
+            merchant_trace: Your unique ID for this attempt, up to 32 characters.
+
+        Returns:
+            The poll URL and the merchant trace.
+
+        Raises:
+            InvalidRequestError: The payment, token, method or merchant trace is invalid.
+            PaynowApiError: Paynow refused the payment.
+            HashMismatchError: Paynow's reply failed verification.
+            UnexpectedResponseError: Paynow's reply wasn't a Paynow message.
+            TransportError: The request timed out or failed; it carries the merchant trace.
+                Don't charge the token again: call ``trace()`` with that trace first.
+
+        Example:
+            ```python
+            init = paynow.send_token(payment, saved_card.token, Method.VISA_MASTERCARD)
+            ```
+        """
+        trace = _base.merchant_trace_or_new(merchant_trace)
+        request = _core.build_token_request(
+            payment, token, method, self._config, merchant_trace=trace
+        )
+        body = self._post(request, action="starting the payment", merchant_trace=trace)
+        return _core.parse_express_reply(
+            body, self._config.integration_key, merchant_trace=trace, method=method
+        )
+
     def submit_otp(self, init: InitResponse | str, otp: str) -> StatusResponse:
         """Finish an O'mari payment with the one-time code Paynow texted the customer.
+
+        Not yet tested against Paynow: built from Paynow's docs.
 
         Sent once and never retried: Paynow cancels the payment after five wrong codes.
 

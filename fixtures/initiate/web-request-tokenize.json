@@ -1,0 +1,37 @@
+{
+  "name": "Web checkout request asking for a card token",
+  "description": "tokenize=true goes after the auth email.",
+  "operation": "build_web_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201",
+      "result_url": "https://shop.example/paynow/result",
+      "return_url": "https://shop.example/return"
+    },
+    "payment": {
+      "reference": "BK-1042",
+      "auth_email": "tendai@example.com",
+      "items": [
+        ["Room 4B deposit", "150.00"]
+      ]
+    },
+    "tokenize": true
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/initiatetransaction",
+    "fields": [
+      ["id", "1201"],
+      ["reference", "BK-1042"],
+      ["amount", "150.00"],
+      ["additionalinfo", "Room 4B deposit"],
+      ["returnurl", "https://shop.example/return"],
+      ["resulturl", "https://shop.example/paynow/result"],
+      ["authemail", "tendai@example.com"],
+      ["tokenize", "true"],
+      ["status", "Message"],
+      ["hash", "BB0EB4626EFE269E235E6D42E39D77C788C87F88ABC9BC8FDD51370C667EF66E9BFC99FA5C73977EC4BF0A941D6D5C385C4A626E4AA1968C7256BDB886869B84"]
+    ],
+    "body": "id=1201&reference=BK-1042&amount=150.00&additionalinfo=Room+4B+deposit&returnurl=https%3A%2F%2Fshop.example%2Freturn&resulturl=https%3A%2F%2Fshop.example%2Fpaynow%2Fresult&authemail=tendai%40example.com&tokenize=true&status=Message&hash=BB0EB4626EFE269E235E6D42E39D77C788C87F88ABC9BC8FDD51370C667EF66E9BFC99FA5C73977EC4BF0A941D6D5C385C4A626E4AA1968C7256BDB886869B84"
+  }
+}

@@ -28,7 +28,7 @@ REMOTE_URL = f"https://{PAYNOW_HOST}/interface/remotetransaction"
 TRACE_URL = f"https://{PAYNOW_HOST}/interface/trace"
 
 MAX_MERCHANT_TRACE = 32
-MOBILE_METHODS = frozenset({Method.ECOCASH, Method.ONEMONEY, Method.INNBUCKS, Method.OMARI})
+CARD_METHODS = frozenset({Method.VISA_MASTERCARD, Method.ZIMSWITCH})
 # Zimbabwe has kept UTC+2 with no daylight saving; a fixed offset avoids needing tzdata.
 HARARE = timezone(timedelta(hours=2), "CAT")
 INNBUCKS_DEEP_LINK = "com.innbucks.customer://purchase?paymentToken="
@@ -118,8 +118,11 @@ def _signed(fields: list[tuple[str, str]], config: Config) -> Fields:
     return tuple(fields)
 
 
-def build_web_request(payment: Payment, config: Config) -> Request:
+def build_web_request(payment: Payment, config: Config, *, tokenize: bool = False) -> Request:
     """Build the request that starts a web checkout.
+
+    With ``tokenize``, Paynow returns a card token in the status update, if Paynow has
+    approved tokenising for the merchant.
 
     Raises:
         InvalidRequestError: The payment has no items, or no result or return URL is set.
@@ -127,27 +130,59 @@ def build_web_request(payment: Payment, config: Config) -> Request:
     fields = _initiation_fields(payment, config)
     if payment.auth_email:
         fields.append(("authemail", payment.auth_email))
+    if tokenize:
+        fields.append(("tokenize", "true"))
     return Request(INITIATE_URL, _signed(fields, config))
 
 
 def build_express_request(
     payment: Payment, phone: str, method: Method, config: Config, *, merchant_trace: str
 ) -> Request:
-    """Build the request that starts an EcoCash or OneMoney express checkout.
+    """Build the request that starts an EcoCash, OneMoney, InnBucks or O'mari payment.
 
     Raises:
         InvalidRequestError: The payment has no items or auth email, no result or return URL
-            is set, the phone number can't be read, the method isn't a supported wallet, or the
+            is set, the phone number can't be read, the method isn't a mobile method, or the
             merchant trace is empty or longer than 32 characters.
     """
+    method = _method(method)
+    if method in CARD_METHODS:
+        raise InvalidRequestError(f"{method} pays with a card token: use send_token()")
+    return _express(payment, method, ("phone", normalise_phone(phone)), config, merchant_trace)
+
+
+def build_token_request(
+    payment: Payment, token: str, method: Method, config: Config, *, merchant_trace: str
+) -> Request:
+    """Build the request that charges a saved Visa/Mastercard or Zimswitch card token.
+
+    Raises:
+        InvalidRequestError: The payment has no items or auth email, no result or return URL
+            is set, the token is empty, the method isn't a card method, or the merchant trace
+            is empty or longer than 32 characters.
+    """
+    method = _method(method)
+    if method not in CARD_METHODS:
+        raise InvalidRequestError(f"send_token() supports vmc and zimswitch, not {method}")
+    if not token.strip():
+        raise InvalidRequestError("token is empty")
+    return _express(payment, method, ("token", token.strip()), config, merchant_trace)
+
+
+def _method(method: Method | str) -> Method:
     try:
-        method = Method(method)
+        return Method(method)
     except ValueError:
         raise InvalidRequestError(f"unknown payment method {method!r}") from None
-    if method not in MOBILE_METHODS:
-        raise InvalidRequestError(
-            f"send_mobile() supports ecocash, onemoney, innbucks and omari, not {method}"
-        )
+
+
+def _express(
+    payment: Payment,
+    method: Method,
+    payer: tuple[str, str],
+    config: Config,
+    merchant_trace: str,
+) -> Request:
     if not payment.auth_email:
         raise InvalidRequestError("express checkout needs the payment's auth_email")
     _check_merchant_trace(merchant_trace)
@@ -155,7 +190,7 @@ def build_express_request(
     fields += [
         ("authemail", payment.auth_email),
         ("method", method.value),
-        ("phone", normalise_phone(phone)),
+        payer,
         ("merchanttrace", merchant_trace),
     ]
     return Request(REMOTE_URL, _signed(fields, config))
@@ -390,5 +425,7 @@ def _status_from(fields: Fields, index: dict[str, str]) -> StatusResponse:
         amount=Decimal(amount),
         status=parsed_status,
         poll_url=poll_url,
+        token=index.get("token") or None,
+        token_expiry=index.get("tokenexpiry") or None,
         raw=fields,
     )

@@ -1,0 +1,41 @@
+{
+  "name": "zimswitch token payment request",
+  "description": "Charges a saved card token: the token goes where a wallet payment's phone would.",
+  "operation": "build_token_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201",
+      "result_url": "https://shop.example/paynow/result",
+      "return_url": "https://shop.example/return"
+    },
+    "payment": {
+      "reference": "BK-1042",
+      "auth_email": "tendai@example.com",
+      "items": [
+        ["Room 4B deposit", "150.00"]
+      ]
+    },
+    "token": "11111111111111111111111111111111",
+    "method": "zimswitch",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/remotetransaction",
+    "fields": [
+      ["id", "1201"],
+      ["reference", "BK-1042"],
+      ["amount", "150.00"],
+      ["additionalinfo", "Room 4B deposit"],
+      ["returnurl", "https://shop.example/return"],
+      ["resulturl", "https://shop.example/paynow/result"],
+      ["authemail", "tendai@example.com"],
+      ["method", "zimswitch"],
+      ["token", "11111111111111111111111111111111"],
+      ["merchanttrace", "0f8fad5bd9cb469fa16570867728950e"],
+      ["status", "Message"],
+      ["hash", "9CB053F9747BAE709DCA53E5BD304DC89484C14D802B13E99C8B55BD4DECB535ACB7F6C2F35AFD08BA449F2A76767CE3581E8931D1F72031BA3432009037BA03"]
+    ],
+    "body": "id=1201&reference=BK-1042&amount=150.00&additionalinfo=Room+4B+deposit&returnurl=https%3A%2F%2Fshop.example%2Freturn&resulturl=https%3A%2F%2Fshop.example%2Fpaynow%2Fresult&authemail=tendai%40example.com&method=zimswitch&token=11111111111111111111111111111111&merchanttrace=0f8fad5bd9cb469fa16570867728950e&status=Message&hash=9CB053F9747BAE709DCA53E5BD304DC89484C14D802B13E99C8B55BD4DECB535ACB7F6C2F35AFD08BA449F2A76767CE3581E8931D1F72031BA3432009037BA03"
+  }
+}

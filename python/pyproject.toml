@@ -60,7 +60,7 @@ select = ['E', 'F', 'W', 'I', 'B', 'UP', 'S', 'SIM', 'RUF', 'D', 'ANN', 'PT', 'D
 convention = 'google'
 
 [tool.ruff.lint.per-file-ignores]
-'tests/**' = ['S101', 'D', 'ANN']
+'tests/**' = ['S101', 'S105', 'S106', 'D', 'ANN']  # tests use fake keys and tokens
 
 [tool.mypy]
 strict = true

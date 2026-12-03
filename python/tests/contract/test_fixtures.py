@@ -23,6 +23,7 @@ from paynow_zw._core import (
     Request,
     build_express_request,
     build_otp_request,
+    build_token_request,
     build_trace_request,
     build_web_request,
     parse_express_reply,
@@ -101,6 +102,8 @@ def as_json(result: InitResponse | StatusResponse) -> dict[str, Any]:
         "status": str(result.status),
         "paid": result.paid,
         "poll_url": result.poll_url,
+        "token": result.token,
+        "token_expiry": result.token_expiry,
     }
 
 
@@ -151,7 +154,9 @@ def test_fixture(case: dict[str, Any]) -> None:
             assert verify_hash(as_fields(given["fields"]), key) is expected["valid"]
         case "build_web_request":
             request = build_web_request(
-                as_payment(given["payment"]), as_config(given["config"], key)
+                as_payment(given["payment"]),
+                as_config(given["config"], key),
+                tokenize=given.get("tokenize", False),
             )
             check_request(request, expected)
         case "build_express_request":
@@ -183,6 +188,15 @@ def test_fixture(case: dict[str, Any]) -> None:
                 ),
                 expected,
             )
+        case "build_token_request":
+            request = build_token_request(
+                as_payment(given["payment"]),
+                given["token"],
+                Method(given["method"]),
+                as_config(given["config"], key),
+                merchant_trace=given["merchant_trace"],
+            )
+            check_request(request, expected)
         case "build_trace_request":
             request = build_trace_request(given["merchant_trace"], as_config(given["config"], key))
             check_request(request, expected)

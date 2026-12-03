@@ -1,6 +1,6 @@
 """Payment, LineItem and the typed results, InitResponse and StatusResponse."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
@@ -135,6 +135,9 @@ class Payment:
 class InnBucksCode:
     """What an InnBucks customer needs to approve a payment in the InnBucks app.
 
+    Not yet tested against Paynow: built from Paynow's docs. Paynow refuses InnBucks while
+    an integration is in test mode.
+
     Show the code, a QR code of it, or a button that opens the deep link on the customer's
     phone. paynow-zw doesn't draw QR codes; any QR library can, from ``authorization_code``.
 
@@ -160,6 +163,8 @@ class InnBucksCode:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OmariOtp:
     """What an O'mari payment needs to finish: Paynow texts the customer a one-time code.
+
+    Not yet tested against Paynow: built from Paynow's docs.
 
     Show the customer ``otp_reference`` so they can match it to the SMS, ask them for the
     code, then pass it to ``submit_otp()``. If the code arrives in a later request, store
@@ -222,7 +227,13 @@ class StatusResponse:
         amount: The amount Paynow has for the payment. Check it matches your order.
         status: The payment's status.
         poll_url: Where to poll for the payment's status.
-        raw: Every field of the message, in order, for anything not modelled here.
+        token: For a web checkout sent with ``tokenize=True``, the card token to charge later
+            with ``send_token()``. Store it like a password; it never appears in repr().
+            Not yet tested against Paynow: built from Paynow's docs.
+        token_expiry: When the token stops working, as Paynow wrote it. Tokens last up to six
+            months.
+        raw: Every field of the message, in order, for anything not modelled here, such as
+            the card's details when Paynow sends them. It never appears in repr().
 
     Example:
         ```python
@@ -237,7 +248,9 @@ class StatusResponse:
     amount: Decimal
     status: Status
     poll_url: str
-    raw: tuple[tuple[str, str], ...] = ()
+    token: str | None = field(default=None, repr=False)
+    token_expiry: str | None = None
+    raw: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
     @property
     def paid(self) -> bool:

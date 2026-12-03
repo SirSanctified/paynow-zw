@@ -20,6 +20,7 @@ from paynow_zw._core import (
     Config,
     build_express_request,
     build_otp_request,
+    build_token_request,
     build_web_request,
     check_poll_url,
     normalise_phone,
@@ -513,3 +514,87 @@ def test_an_empty_otp_is_refused() -> None:
 def test_otp_urls_off_paynows_host_are_refused(url: str) -> None:
     with pytest.raises(InvalidRequestError, match="OTP URLs must be https URLs"):
         build_otp_request(url, "123456", CONFIG)
+
+
+# Card tokens
+
+
+def test_tokenize_is_sent_after_the_auth_email() -> None:
+    request = build_web_request(payment(), CONFIG, tokenize=True)
+    keys = [key for key, _ in request.fields]
+    assert keys[keys.index("authemail") + 1] == "tokenize"
+    assert dict(request.fields)["tokenize"] == "true"
+    assert verify_hash(request.fields, KEY)
+
+
+def test_tokenize_is_left_out_by_default() -> None:
+    assert "tokenize" not in dict(build_web_request(payment(), CONFIG).fields)
+
+
+@pytest.mark.parametrize(
+    ("method", "token"),
+    [
+        (Method.VISA_MASTERCARD, "{11111111-1111-1111-1111-111111111111}"),
+        (Method.ZIMSWITCH, "1" * 32),
+    ],
+)
+def test_token_request_sends_the_token_instead_of_a_phone(method: Method, token: str) -> None:
+    request = build_token_request(payment(), f" {token} ", method, CONFIG, merchant_trace="t")
+    assert request.url == REMOTE_URL
+    assert [key for key, _ in request.fields] == [
+        "id",
+        "reference",
+        "amount",
+        "additionalinfo",
+        "returnurl",
+        "resulturl",
+        "authemail",
+        "method",
+        "token",
+        "merchanttrace",
+        "status",
+        "hash",
+    ]
+    fields = dict(request.fields)
+    assert (fields["method"], fields["token"]) == (method.value, token)
+    assert verify_hash(request.fields, KEY)
+
+
+@pytest.mark.parametrize("method", [Method.ECOCASH, Method.INNBUCKS, "bitcoin"])
+def test_send_token_is_only_for_card_methods(method: Method) -> None:
+    with pytest.raises(InvalidRequestError):
+        build_token_request(payment(), "tok", method, CONFIG, merchant_trace="t")
+
+
+def test_an_empty_token_is_refused() -> None:
+    with pytest.raises(InvalidRequestError, match="token is empty"):
+        build_token_request(payment(), "  ", Method.ZIMSWITCH, CONFIG, merchant_trace="t")
+
+
+def test_a_token_payment_needs_an_auth_email() -> None:
+    with pytest.raises(InvalidRequestError, match="auth_email"):
+        build_token_request(
+            payment(auth_email=None), "tok", Method.ZIMSWITCH, CONFIG, merchant_trace="t"
+        )
+
+
+def test_send_mobile_points_card_methods_to_send_token() -> None:
+    with pytest.raises(InvalidRequestError, match="use send_token"):
+        build_express_request(
+            payment(), "0771111111", Method.VISA_MASTERCARD, CONFIG, merchant_trace="t"
+        )
+
+
+def test_status_update_carries_the_card_token() -> None:
+    fields = [*STATUS_FIELDS, ("token", "{abc-token}"), ("tokenexpiry", "03/06/2027")]
+    update = parse_status(body(fields), KEY)
+    assert update.token == "{abc-token}"
+    assert update.token_expiry == "03/06/2027"
+    assert "abc-token" not in repr(update)
+    assert "raw=" not in repr(update)
+
+
+def test_status_update_without_a_token() -> None:
+    update = parse_status(body(STATUS_FIELDS), KEY)
+    assert update.token is None
+    assert update.token_expiry is None

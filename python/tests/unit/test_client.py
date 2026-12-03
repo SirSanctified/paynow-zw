@@ -556,3 +556,40 @@ def test_submit_otp_is_never_retried(sleeps: list[float]) -> None:
         paynow.submit_otp(OTP_URL, "123456")
     assert len(recorder.requests) == 1
     assert sleeps == []
+
+
+# Card tokens
+
+
+def test_send_with_tokenize_asks_for_a_token() -> None:
+    paynow, recorder = client(
+        reply(
+            [
+                ("status", "Ok"),
+                ("browserurl", "https://www.paynow.co.zw/pay/1"),
+                ("pollurl", POLL_URL),
+            ]
+        )
+    )
+    paynow.send(paynow.create_payment("INV-1").add("Item", "1.00"), tokenize=True)
+    assert dict(decode(recorder.requests[0].content))["tokenize"] == "true"
+
+
+def test_send_token_charges_a_saved_card() -> None:
+    paynow, recorder = client(reply([("status", "Ok"), ("pollurl", POLL_URL)]))
+    payment = paynow.create_payment("INV-1", auth_email="tendai@example.com").add("Item", "1.00")
+    init = paynow.send_token(payment, "1" * 32, Method.ZIMSWITCH, merchant_trace="trace-1")
+    assert init.poll_url == POLL_URL
+    assert init.merchant_trace == "trace-1"
+    fields = dict(decode(recorder.requests[0].content))
+    assert (fields["method"], fields["token"]) == ("zimswitch", "1" * 32)
+    assert "phone" not in fields
+
+
+def test_a_timed_out_token_payment_is_not_resent(sleeps: list[float]) -> None:
+    paynow, recorder = client(raise_(httpx.ReadTimeout("slow")))
+    payment = paynow.create_payment("INV-1", auth_email="tendai@example.com").add("Item", "1.00")
+    with pytest.raises(TransportError) as caught:
+        paynow.send_token(payment, "1" * 32, Method.ZIMSWITCH)
+    assert caught.value.merchant_trace is not None
+    assert len(recorder.requests) == 1

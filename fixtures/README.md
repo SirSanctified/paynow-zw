@@ -38,11 +38,12 @@ Each fixture is one JSON file, named for what it proves in kebab-case
 | --- | --- | --- |
 | `make_hash` | `fields`: the message without its hash | `hash`: 128 uppercase hex characters |
 | `verify_hash` | `fields`: the received message, hash included | `valid`: `true` or `false` |
-| `build_web_request` | `config`, `payment` | `url`, `fields`, `body` |
+| `build_web_request` | `config`, `payment`, and `tokenize` (default `false`) | `url`, `fields`, `body` |
 | `build_express_request` | `config`, `payment`, `phone`, `method`, `merchant_trace` | `url`, `fields`, `body` |
 | `parse_web_reply` | `body` | `result` or `error` |
 | `parse_express_reply` | `body`, `merchant_trace`, and `method` (default `ecocash`) | `result` or `error` |
 | `parse_status` | `body`: a status update or poll reply | `result` or `error` |
+| `build_token_request` | `config`, `payment`, `token`, `method`, `merchant_trace` | `url`, `fields`, `body` |
 | `build_otp_request` | `config`, `otp_url`, `otp` | `url`, `fields`, `body`, or `error` |
 | `build_trace_request` | `config`, `merchant_trace` | `url`, `fields`, `body` |
 | `parse_trace_reply` | `body` | `result` (`null` for NotFound) or `error` |

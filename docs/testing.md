@@ -32,6 +32,22 @@ A wallet must be enabled on your integration. If it isn't, Paynow refuses the pa
 Test mode can't post status updates to a result URL on your laptop, so confirm outcomes by
 polling after the delays above.
 
+## Test card tokens
+
+Paynow publishes these for `send_token()`:
+
+| Token | Visa/Mastercard (`vmc`) | Zimswitch |
+| --- | --- | --- |
+| Success | `{11111111-1111-1111-1111-111111111111}` | 32 ones |
+| Pending | The same with 2s | 32 twos |
+| Cancelled | The same with 3s | 32 threes |
+| Insufficient balance | The same with 4s | 32 fours |
+
+Card tokens and tokenising need Paynow's approval for your merchant account first; ask
+support@paynow.co.zw. Until then Paynow refuses them with `PaynowApiError("The use of tokenized
+transactions is not permitted for your merchant")`, or `"You are not permitted to tokenize
+payment instruments"` for `send(payment, tokenize=True)`.
+
 ## Running paynow-zw's own live tests
 
 The live tests in `python/tests/live/` call Paynow test mode and are skipped by a plain

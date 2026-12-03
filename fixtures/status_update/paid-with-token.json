@@ -1,0 +1,17 @@
+{
+  "name": "Paid status update carrying a card token",
+  "description": "Sent after a web checkout with tokenize=true. The token expiry is kept as Paynow wrote it, since its format isn't documented. Built from Paynow's docs; card tokens haven't been run against Paynow yet.",
+  "operation": "parse_status",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "reference=BK-1042&amount=150.00&paynowreference=1169&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&status=Paid&token=%7B0d6fbd2c-7f0b-4e43-a5d3-5f1d2c9e1a77%7D&tokenexpiry=03-Jun-2027&hash=D6F7848156D9A37C46E160EB06BD33806BB2FBA0224675B77FDEBBC717D897E33B7262A91ECEC79DC3EC3289E0A93ECDCD29C018DB08AA3464929E69D52267A2"
+  },
+  "expected": {
+    "result": {
+      "status": "Paid",
+      "paid": true,
+      "token": "{0d6fbd2c-7f0b-4e43-a5d3-5f1d2c9e1a77}",
+      "token_expiry": "03-Jun-2027"
+    }
+  }
+}
