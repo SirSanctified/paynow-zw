@@ -1,11 +1,8 @@
 # Fixtures
 
 JSON test vectors that define how paynow-zw talks to Paynow. The Python package's contract tests
-run every case here, and the TypeScript port will run the same files.
-
-Each fixture is one JSON file holding a name, the inputs, the exact ordered fields and wire body
-expected, the integration key, and the expected hash or parsed result. The exact schema is written
-here with the first fixture.
+(`python/tests/contract/test_fixtures.py`) run every case here, and the TypeScript port will run
+the same files.
 
 | Folder | Covers |
 | --- | --- |
@@ -14,7 +11,40 @@ here with the first fixture.
 | `express/` | Express checkout requests and replies, per method |
 | `status_update/` | Result-URL posts and poll replies |
 
-Rules:
+## Format
 
-- Use only Paynow's published example key, `3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977`, never a real one.
+Each fixture is one JSON file, named for what it proves in kebab-case
+(`status-update-tampered-amount.json`):
+
+```json
+{
+  "name": "Paynow's worked example",
+  "description": "What the case proves, and where its values come from.",
+  "operation": "make_hash",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": { "fields": [["id", "1201"], ["reference", "TEST REF"]] },
+  "expected": { "hash": "2A03…" }
+}
+```
+
+- `operation` says what to run, and decides the shape of `input` and `expected` (table below).
+  A runner fails on an operation it doesn't know.
+- Message fields are always a list of `[key, value]` string pairs, in message order, with values
+  URL-decoded. Never a JSON object: the hash depends on order.
+- Keys keep the letter case Paynow uses (`Status`, `BrowserUrl`, `Hash`).
+
+| Operation | `input` | `expected` |
+| --- | --- | --- |
+| `make_hash` | `fields`: the message without its hash | `hash`: 128 uppercase hex characters |
+| `verify_hash` | `fields`: the received message, hash included | `valid`: `true` or `false` |
+
+New operations (building requests, parsing replies) are added to this table with their first
+fixture.
+
+## Rules
+
+- Use only Paynow's published example key, `3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977`, never a real
+  one. The contract tests enforce this.
+- Only `paynow-worked-example.json` comes from Paynow. The other hashes were computed by the
+  Python implementation after it matched that example.
 - Never change what an existing fixture means; add a new one.

@@ -1,0 +1,20 @@
+{
+  "name": "Uppercase integration key",
+  "description": "The key is lowercased before hashing, so an uppercase key gives the worked example's hash.",
+  "operation": "make_hash",
+  "integration_key": "3E9FED89-60E1-4CE5-AB6E-6B1EB2D4F977",
+  "input": {
+    "fields": [
+      ["id", "1201"],
+      ["reference", "TEST REF"],
+      ["amount", "99.99"],
+      ["additionalinfo", "A test ticket transaction"],
+      ["returnurl", "http://www.google.com/search?q=returnurl"],
+      ["resulturl", "http://www.google.com/search?q=resulturl"],
+      ["status", "Message"]
+    ]
+  },
+  "expected": {
+    "hash": "2A033FC38798D913D42ECB786B9B19645ADEDBDE788862032F1BD82CF3B92DEF84F316385D5B40DBB35F1A4FD7D5BFE73835174136463CDD48C9366B0749C689"
+  }
+}

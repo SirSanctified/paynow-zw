@@ -1,0 +1,15 @@
+{
+  "name": "Error reply without a hash",
+  "description": "Paynow's error replies carry no hash, so they never verify; callers raise with the error message instead.",
+  "operation": "verify_hash",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "fields": [
+      ["status", "Error"],
+      ["error", "Invalid id."]
+    ]
+  },
+  "expected": {
+    "valid": false
+  }
+}
