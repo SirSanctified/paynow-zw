@@ -20,9 +20,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy --strict src tests
-      # Turn on with the first public symbol (v0.1): pyright scores a package that
-      # exports nothing at 0% and fails.
-      # - run: uv run pyright --verifytypes paynow_zw --ignoreexternal
+      - run: uv run pyright --verifytypes paynow_zw --ignoreexternal
       - run: uv run interrogate src
   test:
     strategy:
