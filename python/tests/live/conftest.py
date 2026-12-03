@@ -4,19 +4,12 @@ Run them with `uv run --env-file .env pytest -m live`; docs/testing.md lists the
 read only PAYNOW_TEST_* variables, so a live integration's keys can never be used by accident.
 """
 
-import os
 from collections.abc import AsyncIterator, Iterator
 
 import pytest
+from live_helpers import required_env
 
 from paynow_zw import AsyncPaynow, Paynow
-
-
-def required_env(name: str) -> str:
-    value = os.environ.get(name)
-    if not value:
-        pytest.fail(f"live tests need {name}; see docs/testing.md", pytrace=False)
-    return value
 
 
 @pytest.fixture(scope="session")

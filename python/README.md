@@ -50,17 +50,19 @@ print(update.status, update.paid)
 | `trace()` to find an express checkout after a timeout | Yes |
 | Sync and async clients (`Paynow`, `AsyncPaynow`) | Yes |
 | Full type hints | Yes |
+| `paynow_zw.compat`, a one-import switch from the official `paynow` package | Yes |
 | Card tokenising on web checkout | Planned |
 | InnBucks: code, expiry and app deep link | Planned |
 | O'mari, including the OTP step | Planned |
 | Visa/Mastercard and Zimswitch tokens | Planned |
-| `paynow_zw.compat`, a one-import switch from the official `paynow` package | Planned |
 
 ## Why paynow-zw
 
 - It checks the hash on every message from Paynow, including result-URL posts and poll replies.
 - Money is `Decimal`, sent with exactly two decimal places.
 - It never resends a payment after a timeout; `trace()` tells you what happened.
+- Moving from the official `paynow` package is one import:
+  `from paynow_zw.compat import Paynow`.
 
 ## Documentation
 

@@ -1,11 +1,21 @@
 """Helpers for live tests: unique references, and waiting for a payment's outcome."""
 
+import os
 import time
 import uuid
+
+import pytest
 
 from paynow_zw import Paynow, Status, StatusResponse
 
 PENDING = {Status.CREATED, Status.SENT}
+
+
+def required_env(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        pytest.fail(f"live tests need {name}; see docs/testing.md", pytrace=False)
+    return value
 
 
 def unique(reference: str) -> str:
