@@ -12,6 +12,7 @@ it talks to.
 """
 nav = [
   { "Home" = "index.md" },
+  { "Testing your integration" = "testing.md" },
   { "API reference" = "reference.md" },
 ]
 
