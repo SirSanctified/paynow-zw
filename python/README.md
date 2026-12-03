@@ -48,12 +48,12 @@ print(update.status, update.paid)
 | EcoCash and OneMoney | Yes |
 | Result-URL verification and polling | Yes |
 | `trace()` to find an express checkout after a timeout | Yes |
+| Sync and async clients (`Paynow`, `AsyncPaynow`) | Yes |
 | Full type hints | Yes |
 | Card tokenising on web checkout | Planned |
 | InnBucks: code, expiry and app deep link | Planned |
 | O'mari, including the OTP step | Planned |
 | Visa/Mastercard and Zimswitch tokens | Planned |
-| Async client | Planned |
 | `paynow_zw.compat`, a one-import switch from the official `paynow` package | Planned |
 
 ## Why paynow-zw

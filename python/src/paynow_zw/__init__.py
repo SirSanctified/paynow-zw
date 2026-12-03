@@ -14,6 +14,7 @@ Example:
 
 from importlib.metadata import version
 
+from paynow_zw._async_client import AsyncPaynow
 from paynow_zw._client import Paynow
 from paynow_zw.enums import Method, Status
 from paynow_zw.errors import (
@@ -29,6 +30,7 @@ from paynow_zw.models import InitResponse, LineItem, Payment, StatusResponse
 __version__: str = version("paynow-zw")
 
 __all__ = [
+    "AsyncPaynow",
     "HashMismatchError",
     "InitResponse",
     "InvalidRequestError",

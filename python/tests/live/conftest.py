@@ -5,11 +5,11 @@ read only PAYNOW_TEST_* variables, so a live integration's keys can never be use
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 
 import pytest
 
-from paynow_zw import Paynow
+from paynow_zw import AsyncPaynow, Paynow
 
 
 def required_env(name: str) -> str:
@@ -35,3 +35,19 @@ def paynow() -> Iterator[Paynow]:
 def auth_email() -> str:
     """A login email of the test merchant account, which test mode requires."""
     return required_env("PAYNOW_TEST_AUTH_EMAIL")
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.fixture
+async def async_paynow() -> AsyncIterator[AsyncPaynow]:
+    async with AsyncPaynow(
+        required_env("PAYNOW_TEST_INTEGRATION_ID"),
+        required_env("PAYNOW_TEST_INTEGRATION_KEY"),
+        result_url="https://example.com/paynow/result",
+        return_url="https://example.com/return",
+    ) as client:
+        yield client
