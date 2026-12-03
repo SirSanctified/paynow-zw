@@ -1,7 +1,7 @@
 # paynow-zw
 
 Typed, tested Python client for [Paynow Zimbabwe](https://www.paynow.co.zw): web checkout,
-EcoCash, OneMoney, InnBucks, O'mari and card tokens, with every message hash-checked.
+EcoCash and OneMoney, with every message hash-checked. InnBucks, O'mari and card tokens are next.
 
 [![PyPI](https://img.shields.io/pypi/v/paynow-zw)](https://pypi.org/project/paynow-zw/)
 [![Python](https://img.shields.io/pypi/pyversions/paynow-zw)](https://pypi.org/project/paynow-zw/)
@@ -42,23 +42,26 @@ print(update.status, update.paid)
 
 ## What it supports
 
-| Feature | Supported |
+| Feature | Status |
 | --- | --- |
-| Web checkout (redirect), with optional card tokenising | Yes |
+| Web checkout (redirect) | Yes |
 | EcoCash and OneMoney | Yes |
-| InnBucks: code, expiry and app deep link | Yes |
-| O'mari, including the OTP step | Yes |
-| Visa/Mastercard and Zimswitch tokens | Yes |
-| Result-URL verification, polling, trace | Yes |
-| Sync and async clients, full type hints | Yes |
+| Result-URL verification and polling | Yes |
+| Full type hints | Yes |
+| Card tokenising on web checkout | Planned |
+| InnBucks: code, expiry and app deep link | Planned |
+| O'mari, including the OTP step | Planned |
+| Visa/Mastercard and Zimswitch tokens | Planned |
+| `trace()` to find a payment after a timeout | Planned |
+| Async client | Planned |
+| `paynow_zw.compat`, a one-import switch from the official `paynow` package | Planned |
 
 ## Why paynow-zw
 
 - It checks the hash on every message from Paynow, including result-URL posts and poll replies.
 - Money is `Decimal`, sent with exactly two decimal places.
-- It never resends a payment after a timeout; `trace()` tells you what happened.
-- Moving from the official `paynow` package is one import:
-  `from paynow_zw.compat import Paynow`.
+- It never resends a payment after a timeout, and the error carries the payment's merchant
+  trace so you can find it.
 
 ## Documentation
 
