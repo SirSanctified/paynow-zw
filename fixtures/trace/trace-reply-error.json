@@ -1,0 +1,15 @@
+{
+  "name": "Trace error reply",
+  "description": "Paynow's reply to a request with a wrong hash, as test mode sends it.",
+  "operation": "parse_trace_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Error&error=Invalid+Hash.++Hash+should+start+with%3a+9AE74F"
+  },
+  "expected": {
+    "error": {
+      "type": "api_error",
+      "message": "Invalid Hash.  Hash should start with: 9AE74F"
+    }
+  }
+}

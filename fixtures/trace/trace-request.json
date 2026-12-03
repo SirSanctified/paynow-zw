@@ -1,0 +1,22 @@
+{
+  "name": "Trace request",
+  "description": "Asks Paynow for an express checkout by its merchant trace.",
+  "operation": "build_trace_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201"
+    },
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/trace",
+    "fields": [
+      ["id", "1201"],
+      ["merchanttrace", "0f8fad5bd9cb469fa16570867728950e"],
+      ["status", "Message"],
+      ["hash", "56175DF2AC453EA8C02B1B7011287C900281378201FF6F67CAE6EAA4DD62847856DBDD5A4043BB90627F42812E7E8701F56269ADCAC15F5FE527F907D88B9FB1"]
+    ],
+    "body": "id=1201&merchanttrace=0f8fad5bd9cb469fa16570867728950e&status=Message&hash=56175DF2AC453EA8C02B1B7011287C900281378201FF6F67CAE6EAA4DD62847856DBDD5A4043BB90627F42812E7E8701F56269ADCAC15F5FE527F907D88B9FB1"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Trace reply for an unknown trace",
+  "description": "Paynow signs NotFound replies too; a verified NotFound gives no result (null).",
+  "operation": "parse_trace_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=NotFound&hash=0A874F34E24DBC21E02882AA203FF61861B86CDA03E1B337128534B0982387E3965264CF5CDD211358C4C2ACA0AD0F2307EA8FBFB4818846937637C156854B18"
+  },
+  "expected": {
+    "result": null
+  }
+}

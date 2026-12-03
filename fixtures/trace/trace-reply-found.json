@@ -1,0 +1,19 @@
+{
+  "name": "Trace reply for a payment Paynow has",
+  "description": "A status message in the field order test mode sends: reference, paynowreference, amount, status, pollurl.",
+  "operation": "parse_trace_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "reference=BK-1042&paynowreference=1169&amount=150.00&status=Sent&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=3AF0FB5C4C2B984137CD5DEDD88F9F1B1F832A342C302FAC9DEE6B8C988D5D4D76280D9410CC66A921DD8D494EDF1AD003F2CC1F547347581910F20E994FC3AE"
+  },
+  "expected": {
+    "result": {
+      "reference": "BK-1042",
+      "paynow_reference": "1169",
+      "amount": "150.00",
+      "status": "Sent",
+      "paid": false,
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995"
+    }
+  }
+}

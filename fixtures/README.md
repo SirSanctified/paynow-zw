@@ -10,6 +10,7 @@ the same files.
 | `initiate/` | Web checkout requests and replies |
 | `express/` | Express checkout requests and replies, per method |
 | `status_update/` | Result-URL posts and poll replies |
+| `trace/` | Finding an express checkout by its merchant trace |
 
 ## Format
 
@@ -42,6 +43,8 @@ Each fixture is one JSON file, named for what it proves in kebab-case
 | `parse_web_reply` | `body` | `result` or `error` |
 | `parse_express_reply` | `body`, `merchant_trace` | `result` or `error` |
 | `parse_status` | `body`: a status update or poll reply | `result` or `error` |
+| `build_trace_request` | `config`, `merchant_trace` | `url`, `fields`, `body` |
+| `parse_trace_reply` | `body` | `result` (`null` for NotFound) or `error` |
 
 Shapes used above:
 

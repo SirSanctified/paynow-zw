@@ -5,6 +5,7 @@ takes about 45 seconds. A wallet the test integration hasn't enabled is skipped,
 """
 
 import time
+import uuid
 from dataclasses import dataclass
 from decimal import Decimal
 from urllib.parse import urlsplit
@@ -97,3 +98,17 @@ def test_insufficient_balance_is_refused_at_once(
     payment = new_payment(paynow, auth_email)
     with pytest.raises(PaynowApiError, match=r"(?i)insufficient balance"):
         send_or_skip(paynow, payment, INSUFFICIENT_BALANCE, method)
+
+
+def test_trace_finds_an_express_checkout(paynow: Paynow, started: dict[str, Started]) -> None:
+    each = started[SUCCESS]
+    assert each.init.merchant_trace is not None
+    status = paynow.trace(each.init.merchant_trace)
+    assert status is not None
+    assert status.reference == each.payment.reference
+    assert status.poll_url == each.init.poll_url
+    assert status.status in {Status.SENT, Status.PAID}
+
+
+def test_trace_of_an_unknown_trace_is_none(paynow: Paynow) -> None:
+    assert paynow.trace(uuid.uuid4().hex) is None

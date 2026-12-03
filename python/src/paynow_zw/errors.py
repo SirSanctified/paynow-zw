@@ -108,7 +108,9 @@ class TransportError(PaynowError):
     """The request timed out or the connection failed.
 
     After a timeout while starting a payment, Paynow may or may not have created it, so it is
-    never resent automatically. Check its status before trying again.
+    never resent automatically. For an express checkout, call ``Paynow.trace()`` with
+    ``merchant_trace`` to find out. ``poll()`` and ``trace()`` retry connection errors and
+    5xx replies up to three times before raising this.
 
     Attributes:
         merchant_trace: The merchant trace sent with the request, if any, for finding the
@@ -119,7 +121,7 @@ class TransportError(PaynowError):
         try:
             init = paynow.send_mobile(payment, phone, Method.ECOCASH)
         except TransportError as exc:
-            save_for_follow_up(payment.reference, exc.merchant_trace)
+            status = paynow.trace(exc.merchant_trace)
         ```
     """
 

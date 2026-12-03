@@ -21,9 +21,11 @@ from paynow_zw._core import (
     Config,
     Request,
     build_express_request,
+    build_trace_request,
     build_web_request,
     parse_express_reply,
     parse_status,
+    parse_trace_reply,
     parse_web_reply,
 )
 from paynow_zw._hashing import make_hash, verify_hash
@@ -94,7 +96,7 @@ def check_request(request: Request, expected: dict[str, Any]) -> None:
 
 
 def check_outcome(
-    run: Callable[[], InitResponse | StatusResponse], expected: dict[str, Any]
+    run: Callable[[], InitResponse | StatusResponse | None], expected: dict[str, Any]
 ) -> None:
     if "error" in expected:
         error = expected["error"]
@@ -103,7 +105,12 @@ def check_outcome(
         if "message" in error:
             assert str(caught.value) == error["message"]
         return
-    actual = as_json(run())
+    outcome = run()
+    if expected["result"] is None:
+        assert outcome is None
+        return
+    assert outcome is not None
+    actual = as_json(outcome)
     for name, value in expected["result"].items():
         assert actual[name] == value, name
 
@@ -142,5 +149,10 @@ def test_fixture(case: dict[str, Any]) -> None:
             )
         case "parse_status":
             check_outcome(lambda: parse_status(given["body"], key), expected)
+        case "build_trace_request":
+            request = build_trace_request(given["merchant_trace"], as_config(given["config"], key))
+            check_request(request, expected)
+        case "parse_trace_reply":
+            check_outcome(lambda: parse_trace_reply(given["body"], key), expected)
         case other:
             pytest.fail(f"unknown fixture operation {other!r}")

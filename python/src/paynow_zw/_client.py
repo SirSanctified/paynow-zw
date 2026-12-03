@@ -1,6 +1,7 @@
 """Paynow, the synchronous client, on httpx.Client."""
 
 import os
+import time
 import uuid
 from collections.abc import Iterable, Mapping
 from importlib.metadata import version
@@ -15,6 +16,12 @@ from paynow_zw.errors import InvalidRequestError, TransportError, UnexpectedResp
 from paynow_zw.models import InitResponse, Payment, StatusResponse
 
 DEFAULT_TIMEOUT = httpx.Timeout(30.0, connect=5.0)
+READ_RETRIES = 3
+_BACKOFF_SECONDS = 0.5
+# Errors where the request can't have reached Paynow, or the connection broke: safe to retry
+# for reads. A read timeout isn't retried, because each attempt can take 30 seconds.
+_RETRYABLE = (httpx.NetworkError, httpx.ConnectTimeout, httpx.RemoteProtocolError)
+_sleep = time.sleep
 _HEADERS = {
     "Content-Type": "application/x-www-form-urlencoded",
     "User-Agent": f"paynow-zw/{version('paynow-zw')}",
@@ -237,7 +244,8 @@ class Paynow:
             HashMismatchError: Paynow's reply failed verification.
             UnexpectedResponseError: Paynow's reply wasn't a Paynow message.
             TransportError: The request timed out or failed; it carries the merchant trace.
-                Don't resend the payment until you know whether Paynow created it.
+                Don't resend the payment: call ``trace()`` with that trace to find out whether
+                Paynow created it.
 
         Example:
             ```python
@@ -281,8 +289,49 @@ class Paynow:
             ```
         """
         url = _core.check_poll_url(poll_url, self._allowed_poll_hosts)
-        body = self._post(url, "", action="polling the payment")
+        body = self._post(url, "", action="polling the payment", retries=READ_RETRIES)
         return _core.parse_status(body, self._config.integration_key)
+
+    def trace(self, merchant_trace: str) -> StatusResponse | None:
+        """Find an express checkout by its merchant trace, once.
+
+        Use it after ``send_mobile()`` raised TransportError, to learn whether Paynow created
+        the payment before deciding to send it again. Paynow finds express checkouts only: a
+        web checkout isn't found by its trace.
+
+        Args:
+            merchant_trace: The trace sent with the payment, from ``InitResponse.merchant_trace``
+                or ``TransportError.merchant_trace``.
+
+        Returns:
+            The payment's verified status, or None if Paynow has no payment with that trace.
+
+        Raises:
+            InvalidRequestError: The trace is empty or longer than 32 characters.
+            PaynowApiError: Paynow answered with an error.
+            HashMismatchError: Paynow's reply failed verification.
+            UnexpectedResponseError: Paynow's reply wasn't a Paynow message.
+            TransportError: The request timed out or failed after retries.
+
+        Example:
+            ```python
+            try:
+                init = paynow.send_mobile(payment, phone, Method.ECOCASH)
+            except TransportError as exc:
+                status = paynow.trace(exc.merchant_trace)
+                if status is None:
+                    ...  # Paynow never created it: safe to send again
+            ```
+        """
+        request = _core.build_trace_request(merchant_trace, self._config)
+        body = self._post(
+            request.url,
+            request.body,
+            action="tracing the payment",
+            merchant_trace=merchant_trace,
+            retries=READ_RETRIES,
+        )
+        return _core.parse_trace_reply(body, self._config.integration_key)
 
     def parse_status_update(self, message: bytes | str | Mapping[str, str]) -> StatusResponse:
         """Verify and parse a status update Paynow posted to your result URL.
@@ -312,25 +361,46 @@ class Paynow:
         return _core.parse_status(message, self._config.integration_key)
 
     def _post(
-        self, url: str, body: str, *, action: str, merchant_trace: str | None = None
+        self,
+        url: str,
+        body: str,
+        *,
+        action: str,
+        merchant_trace: str | None = None,
+        retries: int = 0,
     ) -> bytes:
-        """POST a form body once and return the reply body. Never retries."""
-        try:
-            response = self._http.post(
-                url,
-                content=body.encode("ascii"),
-                headers=_HEADERS,
-                timeout=self._timeout,
-                follow_redirects=False,  # a redirect could lead off Paynow's host
-            )
-        except httpx.TimeoutException as exc:
-            raise TransportError(f"timed out {action}", merchant_trace=merchant_trace) from exc
-        except httpx.TransportError as exc:
-            raise TransportError(
-                f"couldn't reach Paynow while {action}", merchant_trace=merchant_trace
-            ) from exc
-        if response.status_code != httpx.codes.OK:
-            raise UnexpectedResponseError(
-                f"Paynow answered HTTP {response.status_code} while {action}"
-            )
-        return response.content
+        """POST a form body and return the reply body.
+
+        Retries up to ``retries`` times, with backoff, on connection errors and 5xx replies.
+        Only reads (poll and trace) pass retries; starting a payment is never retried.
+        """
+        attempt = 0
+        while True:
+            try:
+                response = self._http.post(
+                    url,
+                    content=body.encode("ascii"),
+                    headers=_HEADERS,
+                    timeout=self._timeout,
+                    follow_redirects=False,  # a redirect could lead off Paynow's host
+                )
+            except httpx.TransportError as exc:
+                if attempt < retries and isinstance(exc, _RETRYABLE):
+                    attempt += 1
+                    _sleep(_BACKOFF_SECONDS * 2 ** (attempt - 1))
+                    continue
+                problem = (
+                    "timed out"
+                    if isinstance(exc, httpx.TimeoutException)
+                    else ("couldn't reach Paynow while")
+                )
+                raise TransportError(f"{problem} {action}", merchant_trace=merchant_trace) from exc
+            if response.is_server_error and attempt < retries:
+                attempt += 1
+                _sleep(_BACKOFF_SECONDS * 2 ** (attempt - 1))
+                continue
+            if response.status_code != httpx.codes.OK:
+                raise UnexpectedResponseError(
+                    f"Paynow answered HTTP {response.status_code} while {action}"
+                )
+            return response.content

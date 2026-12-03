@@ -24,6 +24,7 @@ from paynow_zw.models import InitResponse, Payment, StatusResponse
 PAYNOW_HOST = "www.paynow.co.zw"
 INITIATE_URL = f"https://{PAYNOW_HOST}/interface/initiatetransaction"
 REMOTE_URL = f"https://{PAYNOW_HOST}/interface/remotetransaction"
+TRACE_URL = f"https://{PAYNOW_HOST}/interface/trace"
 
 MAX_MERCHANT_TRACE = 32
 WALLET_METHODS = frozenset({Method.ECOCASH, Method.ONEMONEY})
@@ -136,8 +137,7 @@ def build_express_request(
         )
     if not payment.auth_email:
         raise InvalidRequestError("express checkout needs the payment's auth_email")
-    if not 0 < len(merchant_trace) <= MAX_MERCHANT_TRACE:
-        raise InvalidRequestError("merchant_trace must be 1 to 32 characters")
+    _check_merchant_trace(merchant_trace)
     fields = _initiation_fields(payment, config)
     fields += [
         ("authemail", payment.auth_email),
@@ -146,6 +146,22 @@ def build_express_request(
         ("merchanttrace", merchant_trace),
     ]
     return Request(REMOTE_URL, _signed(fields, config))
+
+
+def build_trace_request(merchant_trace: str, config: Config) -> Request:
+    """Build the request that asks Paynow for an express checkout by its merchant trace.
+
+    Raises:
+        InvalidRequestError: The merchant trace is empty or longer than 32 characters.
+    """
+    _check_merchant_trace(merchant_trace)
+    fields = [("id", config.integration_id), ("merchanttrace", merchant_trace)]
+    return Request(TRACE_URL, _signed(fields, config))
+
+
+def _check_merchant_trace(merchant_trace: str) -> None:
+    if not 0 < len(merchant_trace) <= MAX_MERCHANT_TRACE:
+        raise InvalidRequestError("merchant_trace must be 1 to 32 characters")
 
 
 def check_poll_url(url: str, allowed_hosts: Iterable[str] = (PAYNOW_HOST,)) -> str:
@@ -269,6 +285,29 @@ def parse_status(message: bytes | str | Mapping[str, str], integration_key: str)
             missing or malformed.
     """
     fields, index = _verified(message, integration_key)
+    return _status_from(fields, index)
+
+
+def parse_trace_reply(body: bytes | str, integration_key: str) -> StatusResponse | None:
+    """Parse Paynow's reply to a trace request.
+
+    Returns:
+        The payment's verified status, or None when Paynow answers NotFound. NotFound replies
+        are signed too, and are verified like any other.
+
+    Raises:
+        PaynowApiError: Paynow answered status=Error.
+        HashMismatchError: The reply's hash doesn't match.
+        UnexpectedResponseError: The reply isn't a Paynow message, or a field is missing or
+            malformed.
+    """
+    fields, index = _verified(body, integration_key)
+    if index.get("status", "").lower() == "notfound":
+        return None
+    return _status_from(fields, index)
+
+
+def _status_from(fields: Fields, index: dict[str, str]) -> StatusResponse:
     reference, amount, paynow_reference, poll_url, status = _require(
         index, "reference", "amount", "paynowreference", "pollurl", "status"
     )

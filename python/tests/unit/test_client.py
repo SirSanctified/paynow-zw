@@ -13,8 +13,9 @@ from paynow_zw import (
     Status,
     TransportError,
     UnexpectedResponseError,
+    _client,
 )
-from paynow_zw._core import INITIATE_URL, REMOTE_URL
+from paynow_zw._core import INITIATE_URL, REMOTE_URL, TRACE_URL
 from paynow_zw._hashing import make_hash, verify_hash
 from paynow_zw._wire import decode, encode
 
@@ -182,10 +183,17 @@ def test_a_timeout_while_initiating_raises_with_the_trace_and_is_not_resent() ->
     assert len(recorder.requests) == 1
 
 
-def test_a_connection_failure_raises_transport_error() -> None:
+def test_a_connection_failure_while_initiating_is_not_retried() -> None:
     paynow, recorder = client(raise_(httpx.ConnectError("refused")))
-    with pytest.raises(TransportError, match="couldn't reach Paynow"):
-        paynow.poll(POLL_URL)
+    with pytest.raises(TransportError, match="couldn't reach Paynow while starting"):
+        paynow.send(paynow.create_payment("INV-1").add("Item", "1.00"))
+    assert len(recorder.requests) == 1
+
+
+def test_a_5xx_while_initiating_is_not_retried() -> None:
+    paynow, recorder = client(lambda request: httpx.Response(503))
+    with pytest.raises(UnexpectedResponseError, match="HTTP 503"):
+        paynow.send(paynow.create_payment("INV-1").add("Item", "1.00"))
     assert len(recorder.requests) == 1
 
 
@@ -315,3 +323,145 @@ def test_closing_closes_the_clients_own_connections() -> None:
     with Paynow("1201", KEY) as paynow:
         pass
     assert paynow._http.is_closed
+
+
+# Retries for poll and trace
+
+
+@pytest.fixture
+def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    slept: list[float] = []
+    monkeypatch.setattr(_client, "_sleep", slept.append)
+    return slept
+
+
+def flaky(failures: list[Exception | int], then: Handler) -> Handler:
+    """Fail with each exception or HTTP status in turn, then answer with `then`."""
+    remaining = list(failures)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if remaining:
+            failure = remaining.pop(0)
+            if isinstance(failure, Exception):
+                raise failure
+            return httpx.Response(failure, text="<html>error</html>")
+        return then(request)
+
+    return handler
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        httpx.ConnectError("refused"),
+        httpx.ConnectTimeout("slow to connect"),
+        httpx.ReadError("connection reset"),
+        httpx.RemoteProtocolError("server disconnected"),
+        502,
+        503,
+    ],
+    ids=["connect-error", "connect-timeout", "read-error", "disconnected", "502", "503"],
+)
+def test_poll_retries_connection_errors_and_5xx(
+    failure: Exception | int, sleeps: list[float]
+) -> None:
+    paynow, recorder = client(flaky([failure, failure], reply(STATUS_FIELDS)))
+    assert paynow.poll(POLL_URL).paid
+    assert len(recorder.requests) == 3
+    assert sleeps == [0.5, 1.0]
+
+
+def test_poll_gives_up_after_three_retries(sleeps: list[float]) -> None:
+    paynow, recorder = client(raise_(httpx.ConnectError("refused")))
+    with pytest.raises(TransportError, match="couldn't reach Paynow while polling"):
+        paynow.poll(POLL_URL)
+    assert len(recorder.requests) == 4
+    assert sleeps == [0.5, 1.0, 2.0]
+
+
+def test_poll_reports_the_last_5xx_after_retries(sleeps: list[float]) -> None:
+    paynow, recorder = client(lambda request: httpx.Response(503))
+    with pytest.raises(UnexpectedResponseError, match="HTTP 503 while polling"):
+        paynow.poll(POLL_URL)
+    assert len(recorder.requests) == 4
+
+
+@pytest.mark.parametrize("status", [400, 404, 302])
+def test_poll_does_not_retry_other_http_errors(status: int, sleeps: list[float]) -> None:
+    paynow, recorder = client(lambda request: httpx.Response(status))
+    with pytest.raises(UnexpectedResponseError, match=f"HTTP {status}"):
+        paynow.poll(POLL_URL)
+    assert len(recorder.requests) == 1
+    assert sleeps == []
+
+
+def test_poll_does_not_retry_a_read_timeout(sleeps: list[float]) -> None:
+    paynow, recorder = client(raise_(httpx.ReadTimeout("slow reply")))
+    with pytest.raises(TransportError, match="timed out polling"):
+        paynow.poll(POLL_URL)
+    assert len(recorder.requests) == 1
+
+
+# trace
+
+
+def test_trace_posts_a_signed_request_and_returns_the_status() -> None:
+    paynow, recorder = client(reply(STATUS_FIELDS))
+    status = paynow.trace("0f8fad5bd9cb469fa16570867728950e")
+    assert status is not None
+    assert status.reference == "INV-1001"
+    assert status.paid
+    (request,) = recorder.requests
+    assert str(request.url) == TRACE_URL
+    fields = decode(request.content)
+    assert [key for key, _ in fields] == ["id", "merchanttrace", "status", "hash"]
+    assert dict(fields)["merchanttrace"] == "0f8fad5bd9cb469fa16570867728950e"
+    assert verify_hash(fields, KEY)
+
+
+def test_trace_returns_none_when_paynow_has_no_such_payment() -> None:
+    paynow, _ = client(reply([("status", "NotFound")]))
+    assert paynow.trace("unknown") is None
+
+
+def test_trace_refuses_an_unsigned_not_found() -> None:
+    paynow, _ = client(lambda request: httpx.Response(200, text="status=NotFound"))
+    with pytest.raises(HashMismatchError):
+        paynow.trace("unknown")
+
+
+@pytest.mark.parametrize("trace", ["", "t" * 33])
+def test_trace_refuses_a_bad_merchant_trace_without_sending(trace: str) -> None:
+    paynow, recorder = client(reply(STATUS_FIELDS))
+    with pytest.raises(InvalidRequestError, match="merchant_trace"):
+        paynow.trace(trace)
+    assert recorder.requests == []
+
+
+def test_trace_retries_and_carries_the_trace_when_it_gives_up(sleeps: list[float]) -> None:
+    paynow, recorder = client(raise_(httpx.ConnectError("refused")))
+    with pytest.raises(TransportError, match="tracing the payment") as caught:
+        paynow.trace("trace-1")
+    assert caught.value.merchant_trace == "trace-1"
+    assert len(recorder.requests) == 4
+
+
+def test_a_timed_out_express_checkout_can_be_traced(sleeps: list[float]) -> None:
+    traced: list[str] = []
+
+    def paynow_side(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == REMOTE_URL:
+            raise httpx.ReadTimeout("slow reply")
+        traced.append(dict(decode(request.content))["merchanttrace"])
+        return httpx.Response(200, text=signed_body([*STATUS_FIELDS[:4], ("status", "Sent")]))
+
+    paynow, _ = client(paynow_side)
+    payment = paynow.create_payment("INV-1", auth_email="tendai@example.com").add("Item", "1.00")
+    with pytest.raises(TransportError) as caught:
+        paynow.send_mobile(payment, "0771111111", Method.ECOCASH)
+    trace = caught.value.merchant_trace
+    assert trace is not None
+    status = paynow.trace(trace)
+    assert status is not None
+    assert status.status is Status.SENT
+    assert traced == [trace]
