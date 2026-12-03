@@ -1,9 +1,7 @@
 name: Live tests
 on:
-  # Turn the nightly run on at v0.3, once tests/live/ has tests: with none,
-  # `pytest -m live` exits non-zero and the failure step opens an issue every night.
-  # schedule:
-  #   - cron: '17 3 * * *'   # 05:17 in Harare
+  schedule:
+    - cron: '17 3 * * *'   # 05:17 in Harare
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,9 +14,21 @@ jobs:
       run:
         working-directory: python
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
-      - run: uv run pytest -m live
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - id: configured   # skip, rather than fail, until the environment has its secrets
+        run: |
+          if [ -n "$PAYNOW_TEST_INTEGRATION_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The paynow-test environment has no secrets yet; live tests skipped."
+          fi
+        env:
+          PAYNOW_TEST_INTEGRATION_ID: ${{ secrets.PAYNOW_TEST_INTEGRATION_ID }}
+      - if: steps.configured.outputs.ok == 'true'
+        run: uv run pytest -m live
         env:
           PAYNOW_TEST_INTEGRATION_ID: ${{ secrets.PAYNOW_TEST_INTEGRATION_ID }}
           PAYNOW_TEST_INTEGRATION_KEY: ${{ secrets.PAYNOW_TEST_INTEGRATION_KEY }}
