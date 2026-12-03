@@ -1,0 +1,18 @@
+{
+  "name": "EcoCash reply as test mode sends it",
+  "description": "The field order and extra paynowreference field seen from Paynow test mode in December 2026.",
+  "operation": "parse_express_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Ok&instructions=This+is+a+test+transaction.+Test+Case%3A+Success&paynowreference=1169&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=DF1253FA845F2462E439184011AF7D9D30CDC5B5B17C4DF25DB83905AAD3898D0D16F2ADBB9489DAFF078ABC1809C7951B211DFFAE23F1D95FB23D39917A62F9",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+  },
+  "expected": {
+    "result": {
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995",
+      "redirect_url": null,
+      "instructions": "This is a test transaction. Test Case: Success",
+      "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+    }
+  }
+}

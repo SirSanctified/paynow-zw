@@ -6,17 +6,24 @@ account.
 
 ## Test phone numbers
 
-These work for EcoCash and OneMoney in test mode:
+These work for EcoCash and OneMoney in test mode. Each payment starts as `Sent`; the timings
+are what paynow-zw's live tests see, which is slower than Paynow's docs say.
 
 | Number | Result |
 | --- | --- |
-| `0771111111` | Paid after about 5 seconds |
-| `0772222222` | Paid after about 30 seconds |
-| `0773333333` | Cancelled by the customer |
-| `0774444444` | Insufficient balance |
+| `0771111111` | `Paid` after about 10 seconds (Paynow's docs say 5) |
+| `0772222222` | `Paid` after about 40 seconds (Paynow's docs say 30) |
+| `0773333333` | `Cancelled` after about 40 seconds |
+| `0774444444` | Refused at once: `send_mobile()` raises `PaynowApiError("Insufficient balance")` |
 
-Test mode can't post status updates to a result URL on your laptop, so confirm outcomes with one
-`poll()` after the delay above.
+The reply's `instructions` names the test case, for example
+`This is a test transaction. Test Case: Success`.
+
+A wallet must be enabled on your integration. If it isn't, Paynow refuses the payment with
+`PaynowApiError("The specified ID does not have any ACTIVE 'onemoney' payment method")`.
+
+Test mode can't post status updates to a result URL on your laptop, so confirm outcomes by
+polling after the delays above.
 
 ## Running paynow-zw's own live tests
 
