@@ -1,0 +1,12 @@
+[project]
+name = "paynow-zw-django-example"
+version = "0.0.0"
+description = "Booking payments in Django, DRF and Celery with paynow-zw"
+requires-python = ">=3.11"
+dependencies = ["django>=5.1", "djangorestframework>=3.15", "celery>=5.4", "paynow-zw"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+paynow-zw = { path = "../../python", editable = true }

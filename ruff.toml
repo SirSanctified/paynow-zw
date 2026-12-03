@@ -2,3 +2,5 @@
 # python/pyproject.toml has the package's full settings; keep line-length and target in step.
 line-length = 100
 target-version = "py311"
+# Django writes migrations; don't lint or reformat generated code.
+extend-exclude = ["**/migrations/*.py"]

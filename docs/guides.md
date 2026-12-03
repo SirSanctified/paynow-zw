@@ -5,7 +5,8 @@ each: answer Paynow fast, do slow work in the background, check the amount, and 
 paid payment backwards.
 
 The code here shows the payment parts; names like `Booking`, `fulfil()` and `get_payment()`
-stand for your own models and functions.
+stand for your own models and functions. Complete, runnable apps with tests are in
+[`examples/`](https://github.com/SirSanctified/paynow-zw/tree/main/examples) on GitHub.
 
 ## Django, DRF and Celery
 

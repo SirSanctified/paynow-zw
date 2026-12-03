@@ -29,3 +29,7 @@ site/
 .idea/
 .vscode/
 .DS_Store
+
+# Examples: SQLite databases, and lockfiles (examples track the latest dependencies)
+db.sqlite3
+examples/*/uv.lock

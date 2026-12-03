@@ -1,0 +1,18 @@
+[project]
+name = "paynow-zw-fastapi-example"
+version = "0.0.0"
+description = "EcoCash payments in FastAPI with paynow-zw's AsyncPaynow"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.115", "uvicorn>=0.32", "paynow-zw"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+paynow-zw = { path = "../../python", editable = true }
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
