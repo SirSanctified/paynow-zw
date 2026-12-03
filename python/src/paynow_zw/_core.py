@@ -1,1 +1,288 @@
-"""Sans-I/O core: build every Paynow request, and parse and verify every reply."""
+"""Sans-I/O core: build every Paynow request, and parse and verify every reply.
+
+Nothing here touches the network, so the sync and async clients share it, and the TypeScript
+port copies it. Every function is checked against the cases in the repository's fixtures/.
+"""
+
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from decimal import Decimal
+from urllib.parse import urlsplit
+
+from paynow_zw._hashing import make_hash, verify_hash
+from paynow_zw._wire import decode, encode
+from paynow_zw.enums import Method, Status
+from paynow_zw.errors import (
+    HashMismatchError,
+    InvalidRequestError,
+    PaynowApiError,
+    UnexpectedResponseError,
+)
+from paynow_zw.models import InitResponse, Payment, StatusResponse
+
+PAYNOW_HOST = "www.paynow.co.zw"
+INITIATE_URL = f"https://{PAYNOW_HOST}/interface/initiatetransaction"
+REMOTE_URL = f"https://{PAYNOW_HOST}/interface/remotetransaction"
+
+MAX_MERCHANT_TRACE = 32
+WALLET_METHODS = frozenset({Method.ECOCASH, Method.ONEMONEY})
+
+_PHONE = re.compile(r"(?:\+?263|0)(7\d{8})")
+_PHONE_SEPARATORS = re.compile(r"[\s\-()]")
+_AMOUNT = re.compile(r"\d+(?:\.\d+)?")
+
+Fields = tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Config:
+    """A merchant's integration details. The key never appears in repr()."""
+
+    integration_id: str
+    integration_key: str = field(repr=False)
+    result_url: str | None = None
+    return_url: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Request:
+    """A request ready to POST: its URL and its signed, ordered fields."""
+
+    url: str
+    fields: Fields
+
+    @property
+    def body(self) -> str:
+        """The form-encoded request body."""
+        return encode(self.fields)
+
+
+# Requests
+
+
+def format_amount(amount: Decimal) -> str:
+    """Return an amount as Paynow wants it: plain digits with exactly two decimals."""
+    return f"{amount.quantize(Decimal('0.01')):f}"
+
+
+def normalise_phone(phone: str) -> str:
+    """Return a Zimbabwean mobile number in local form, 07XXXXXXXX.
+
+    Accepts 07XXXXXXXX, 2637XXXXXXXX and +2637XXXXXXXX, with optional spaces, hyphens or
+    brackets.
+
+    Raises:
+        InvalidRequestError: The number isn't a Zimbabwean mobile number.
+    """
+    match = _PHONE.fullmatch(_PHONE_SEPARATORS.sub("", phone))
+    if match is None:
+        raise InvalidRequestError("phone must be a Zimbabwean mobile number, such as 0771234567")
+    return "0" + match.group(1)
+
+
+def _initiation_fields(payment: Payment, config: Config) -> list[tuple[str, str]]:
+    if not payment.items:
+        raise InvalidRequestError("a payment needs at least one item")
+    result_url = payment.result_url or config.result_url
+    return_url = payment.return_url or config.return_url
+    if not result_url or not return_url:
+        raise InvalidRequestError("set result_url and return_url on the client or the payment")
+    return [
+        ("id", config.integration_id),
+        ("reference", payment.reference),
+        ("amount", format_amount(payment.total)),
+        ("additionalinfo", payment.description),
+        ("returnurl", return_url),
+        ("resulturl", result_url),
+    ]
+
+
+def _signed(fields: list[tuple[str, str]], config: Config) -> Fields:
+    fields.append(("status", "Message"))
+    fields.append(("hash", make_hash(fields, config.integration_key)))
+    return tuple(fields)
+
+
+def build_web_request(payment: Payment, config: Config) -> Request:
+    """Build the request that starts a web checkout.
+
+    Raises:
+        InvalidRequestError: The payment has no items, or no result or return URL is set.
+    """
+    fields = _initiation_fields(payment, config)
+    if payment.auth_email:
+        fields.append(("authemail", payment.auth_email))
+    return Request(INITIATE_URL, _signed(fields, config))
+
+
+def build_express_request(
+    payment: Payment, phone: str, method: Method, config: Config, *, merchant_trace: str
+) -> Request:
+    """Build the request that starts an EcoCash or OneMoney express checkout.
+
+    Raises:
+        InvalidRequestError: The payment has no items or auth email, no result or return URL
+            is set, the phone number can't be read, the method isn't a supported wallet, or the
+            merchant trace is empty or longer than 32 characters.
+    """
+    try:
+        method = Method(method)
+    except ValueError:
+        raise InvalidRequestError(f"unknown payment method {method!r}") from None
+    if method not in WALLET_METHODS:
+        raise InvalidRequestError(
+            f"send_mobile() supports ecocash and onemoney in this version, not {method}"
+        )
+    if not payment.auth_email:
+        raise InvalidRequestError("express checkout needs the payment's auth_email")
+    if not 0 < len(merchant_trace) <= MAX_MERCHANT_TRACE:
+        raise InvalidRequestError("merchant_trace must be 1 to 32 characters")
+    fields = _initiation_fields(payment, config)
+    fields += [
+        ("authemail", payment.auth_email),
+        ("method", method.value),
+        ("phone", normalise_phone(phone)),
+        ("merchanttrace", merchant_trace),
+    ]
+    return Request(REMOTE_URL, _signed(fields, config))
+
+
+def check_poll_url(url: str, allowed_hosts: Iterable[str] = (PAYNOW_HOST,)) -> str:
+    """Return url if it's safe to poll: https, on an allowed host, with no credentials or port.
+
+    Raises:
+        InvalidRequestError: The URL isn't https or isn't on an allowed host.
+    """
+    allowed = {host.lower() for host in allowed_hosts}
+    try:
+        parts = urlsplit(url)
+        safe = (
+            parts.scheme == "https"
+            and parts.hostname in allowed
+            and parts.username is None
+            and parts.password is None
+            and parts.port in (None, 443)
+        )
+    except ValueError:  # an unreadable port or IPv6 host
+        safe = False
+    if not safe:
+        raise InvalidRequestError("poll URLs must be https URLs on Paynow's host")
+    return url
+
+
+# Replies
+
+
+def _as_fields(message: bytes | str | Mapping[str, str]) -> Fields:
+    if isinstance(message, Mapping):
+        return tuple((str(key), str(value)) for key, value in message.items())
+    try:
+        return tuple(decode(message))
+    except ValueError:
+        raise UnexpectedResponseError("the message isn't a form-encoded Paynow message") from None
+
+
+def _lookup(fields: Fields) -> dict[str, str]:
+    """Index fields by lowercased key, refusing repeated keys."""
+    index: dict[str, str] = {}
+    for key, value in fields:
+        folded = key.lower()
+        if folded in index:
+            raise UnexpectedResponseError(f"the message repeats the {key!r} field")
+        index[folded] = value
+    return index
+
+
+def _require(index: dict[str, str], *names: str) -> list[str]:
+    missing = [name for name in names if not index.get(name)]
+    if missing:
+        raise UnexpectedResponseError(f"the message has no {', '.join(missing)}")
+    return [index[name] for name in names]
+
+
+def _verified(
+    message: bytes | str | Mapping[str, str], integration_key: str
+) -> tuple[Fields, dict[str, str]]:
+    """Decode a message, raise for an error reply, then verify its hash before any other use."""
+    fields = _as_fields(message)
+    if not fields:
+        raise UnexpectedResponseError("the message is empty")
+    index = _lookup(fields)
+    if index.get("status", "").lower() == "error":
+        raise PaynowApiError(index.get("error") or "Paynow returned an error without a message")
+    if not verify_hash(fields, integration_key):
+        raise HashMismatchError("the message's hash doesn't match: treat it as forged")
+    return fields, index
+
+
+def parse_web_reply(body: bytes | str, integration_key: str) -> InitResponse:
+    """Parse Paynow's reply to a web checkout request.
+
+    Raises:
+        PaynowApiError: Paynow answered status=Error.
+        HashMismatchError: The reply's hash doesn't match.
+        UnexpectedResponseError: The reply isn't a Paynow message or lacks a field.
+    """
+    fields, index = _verified(body, integration_key)
+    _expect_ok(index)
+    redirect_url, poll_url = _require(index, "browserurl", "pollurl")
+    return InitResponse(poll_url=poll_url, redirect_url=redirect_url, raw=fields)
+
+
+def parse_express_reply(
+    body: bytes | str, integration_key: str, *, merchant_trace: str
+) -> InitResponse:
+    """Parse Paynow's reply to an express checkout request.
+
+    Raises:
+        PaynowApiError: Paynow answered status=Error.
+        HashMismatchError: The reply's hash doesn't match.
+        UnexpectedResponseError: The reply isn't a Paynow message or lacks a field.
+    """
+    fields, index = _verified(body, integration_key)
+    _expect_ok(index)
+    (poll_url,) = _require(index, "pollurl")
+    return InitResponse(
+        poll_url=poll_url,
+        instructions=index.get("instructions") or None,
+        merchant_trace=merchant_trace,
+        raw=fields,
+    )
+
+
+def _expect_ok(index: dict[str, str]) -> None:
+    if index.get("status", "").lower() != "ok":
+        raise UnexpectedResponseError("the reply's status isn't Ok or Error")
+
+
+def parse_status(message: bytes | str | Mapping[str, str], integration_key: str) -> StatusResponse:
+    """Parse a status update posted to the result URL, or a poll reply.
+
+    The hash is verified before any field is read. Pass the raw body where possible: the hash
+    depends on field order, which a framework's parsed form may not keep.
+
+    Raises:
+        PaynowApiError: Paynow answered status=Error.
+        HashMismatchError: The message's hash doesn't match: treat it as forged.
+        UnexpectedResponseError: The message isn't a Paynow status message, or a field is
+            missing or malformed.
+    """
+    fields, index = _verified(message, integration_key)
+    reference, amount, paynow_reference, poll_url, status = _require(
+        index, "reference", "amount", "paynowreference", "pollurl", "status"
+    )
+    if not _AMOUNT.fullmatch(amount):
+        raise UnexpectedResponseError("the message's amount isn't a number")
+    try:
+        parsed_status = Status(status)
+    except ValueError:
+        raise UnexpectedResponseError(f"unknown payment status {status!r}") from None
+    return StatusResponse(
+        reference=reference,
+        paynow_reference=paynow_reference,
+        amount=Decimal(amount),
+        status=parsed_status,
+        poll_url=poll_url,
+        raw=fields,
+    )

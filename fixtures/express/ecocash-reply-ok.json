@@ -1,0 +1,18 @@
+{
+  "name": "EcoCash express checkout reply",
+  "description": "An Ok reply with USSD instructions; the merchant trace sent is returned with it.",
+  "operation": "parse_express_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Ok&instructions=Dial+%2A151%2A2%2A4%23+and+enter+your+PIN+to+approve&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=4FAC7B8F09CA82EF6DB2AE3D4D3C026BDCC6F678A1498C52E0338653CB60B9E1417EF9F964B83A863E5E7B3E598980C157AF1E73F8B62DA324FB19C3A7C8163C",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+  },
+  "expected": {
+    "result": {
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995",
+      "redirect_url": null,
+      "instructions": "Dial *151*2*4# and enter your PIN to approve",
+      "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+    }
+  }
+}

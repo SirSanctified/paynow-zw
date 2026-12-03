@@ -1,0 +1,19 @@
+{
+  "name": "Cancelled status update",
+  "description": "A cancelled payment is not paid.",
+  "operation": "parse_status",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "reference=BK+1042+%26+co%2F5&amount=150.00&paynowreference=1169&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&status=Cancelled&hash=2244770DDF617FD40797F22B0060B786197C267DF51BD55A18A8A5A1C7906C3339393402A57FFC725521495CAF7050AB3481C440D12D7DC3627B1C89B569F9DB"
+  },
+  "expected": {
+    "result": {
+      "reference": "BK 1042 & co/5",
+      "paynow_reference": "1169",
+      "amount": "150.00",
+      "status": "Cancelled",
+      "paid": false,
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995"
+    }
+  }
+}

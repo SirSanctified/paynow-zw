@@ -37,9 +37,25 @@ Each fixture is one JSON file, named for what it proves in kebab-case
 | --- | --- | --- |
 | `make_hash` | `fields`: the message without its hash | `hash`: 128 uppercase hex characters |
 | `verify_hash` | `fields`: the received message, hash included | `valid`: `true` or `false` |
+| `build_web_request` | `config`, `payment` | `url`, `fields`, `body` |
+| `build_express_request` | `config`, `payment`, `phone`, `method`, `merchant_trace` | `url`, `fields`, `body` |
+| `parse_web_reply` | `body` | `result` or `error` |
+| `parse_express_reply` | `body`, `merchant_trace` | `result` or `error` |
+| `parse_status` | `body`: a status update or poll reply | `result` or `error` |
 
-New operations (building requests, parsing replies) are added to this table with their first
-fixture.
+Shapes used above:
+
+- `config`: `integration_id`, and optionally `result_url` and `return_url`. The key is the
+  fixture's `integration_key`.
+- `payment`: `reference`, `items` as `[title, amount]` pairs with amounts as strings, and
+  optionally `auth_email`, `result_url` and `return_url`.
+- `result`: the parsed fields to compare, in snake_case. Amounts are strings (`"150.00"`), statuses
+  are spelled as Paynow spells them (`"Awaiting Delivery"`), and a missing value is `null`. Fields
+  not listed aren't compared.
+- `error`: `type` is one of `invalid_request`, `api_error`, `hash_mismatch` or
+  `unexpected_response`; `message`, when given, must match exactly.
+
+New operations are added to this table with their first fixture.
 
 ## Rules
 

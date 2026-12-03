@@ -1,0 +1,35 @@
+{
+  "name": "Web checkout request totalling 3 x 1.10",
+  "description": "Three items at 1.10 must total exactly 3.30, never 3.3000000000000003. No auth email, so none is sent.",
+  "operation": "build_web_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201",
+      "result_url": "https://shop.example/paynow/result",
+      "return_url": "https://shop.example/return"
+    },
+    "payment": {
+      "reference": "TEST REF",
+      "items": [
+        ["Item", "1.10"],
+        ["Item", "1.10"],
+        ["Item", "1.10"]
+      ]
+    }
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/initiatetransaction",
+    "fields": [
+      ["id", "1201"],
+      ["reference", "TEST REF"],
+      ["amount", "3.30"],
+      ["additionalinfo", "Item, Item, Item"],
+      ["returnurl", "https://shop.example/return"],
+      ["resulturl", "https://shop.example/paynow/result"],
+      ["status", "Message"],
+      ["hash", "E5B0C19B7784844CEF097F202EEB2292C38C69F7A5AAF36B4C35D842672C50B5AF20A2A7D6AFBBDD8A64AF47375F4718AEED29DECFBAD1C9F8501C428C4F85D6"]
+    ],
+    "body": "id=1201&reference=TEST+REF&amount=3.30&additionalinfo=Item%2C+Item%2C+Item&returnurl=https%3A%2F%2Fshop.example%2Freturn&resulturl=https%3A%2F%2Fshop.example%2Fpaynow%2Fresult&status=Message&hash=E5B0C19B7784844CEF097F202EEB2292C38C69F7A5AAF36B4C35D842672C50B5AF20A2A7D6AFBBDD8A64AF47375F4718AEED29DECFBAD1C9F8501C428C4F85D6"
+  }
+}

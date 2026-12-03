@@ -1,0 +1,14 @@
+{
+  "name": "Status update with a changed amount",
+  "description": "The paid update with 150.00 changed to 151.00 after signing.",
+  "operation": "parse_status",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "reference=BK+1042+%26+co%2F5&amount=151.00&paynowreference=1169&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&status=Paid&hash=1A96F14CEB5F0722C76110884FFF008910C1D66F7525A10E058CA552B66D253A9D5B1B7D59312103EFCD44B4C08285C7CCFF11ABC4D07E7E55552A5861E9303C"
+  },
+  "expected": {
+    "error": {
+      "type": "hash_mismatch"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "EcoCash express checkout request",
+  "description": "The phone number is given in international form with spaces and sent in local form.",
+  "operation": "build_express_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201",
+      "result_url": "https://shop.example/paynow/result",
+      "return_url": "https://shop.example/return"
+    },
+    "payment": {
+      "reference": "BK-1042",
+      "auth_email": "tendai@example.com",
+      "items": [
+        ["Room 4B deposit", "150.00"]
+      ]
+    },
+    "phone": "+263 77 111 1111",
+    "method": "ecocash",
+    "merchant_trace": "0f8fad5bd9cb469fa16570867728950e"
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/remotetransaction",
+    "fields": [
+      ["id", "1201"],
+      ["reference", "BK-1042"],
+      ["amount", "150.00"],
+      ["additionalinfo", "Room 4B deposit"],
+      ["returnurl", "https://shop.example/return"],
+      ["resulturl", "https://shop.example/paynow/result"],
+      ["authemail", "tendai@example.com"],
+      ["method", "ecocash"],
+      ["phone", "0771111111"],
+      ["merchanttrace", "0f8fad5bd9cb469fa16570867728950e"],
+      ["status", "Message"],
+      ["hash", "D9370BA0757BD8E37E28AF395E0313FDE654988AB055A10830C849923FDE27C9F4ED75B3C3460A7B20CDB24E93EA0E83A1662985A3B8E59E5AB16F16F0E8E0FC"]
+    ],
+    "body": "id=1201&reference=BK-1042&amount=150.00&additionalinfo=Room+4B+deposit&returnurl=https%3A%2F%2Fshop.example%2Freturn&resulturl=https%3A%2F%2Fshop.example%2Fpaynow%2Fresult&authemail=tendai%40example.com&method=ecocash&phone=0771111111&merchanttrace=0f8fad5bd9cb469fa16570867728950e&status=Message&hash=D9370BA0757BD8E37E28AF395E0313FDE654988AB055A10830C849923FDE27C9F4ED75B3C3460A7B20CDB24E93EA0E83A1662985A3B8E59E5AB16F16F0E8E0FC"
+  }
+}

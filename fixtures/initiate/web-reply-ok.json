@@ -1,0 +1,16 @@
+{
+  "name": "Web checkout reply",
+  "description": "An Ok reply with Paynow's mixed-case keys.",
+  "operation": "parse_web_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "Status=Ok&BrowserUrl=https%3A%2F%2Fwww.paynow.co.zw%2FPayment%2FConfirmPayment%2F1169&PollUrl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&hash=35FF45DB5129E8BE516257332F037146FDD0C2CB6A059D36588A234EB83DCF41F3946CAEE8252E40EDC4228C2ACE81D94ED974B2B617C4E5433B9AA7AB5A2230"
+  },
+  "expected": {
+    "result": {
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995",
+      "redirect_url": "https://www.paynow.co.zw/Payment/ConfirmPayment/1169",
+      "instructions": null
+    }
+  }
+}

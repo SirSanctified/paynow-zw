@@ -1,0 +1,36 @@
+{
+  "name": "Web checkout request",
+  "description": "Two items, an auth email, and the client's result and return URLs.",
+  "operation": "build_web_request",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "config": {
+      "integration_id": "1201",
+      "result_url": "https://shop.example/paynow/result",
+      "return_url": "https://shop.example/return"
+    },
+    "payment": {
+      "reference": "INV-1001",
+      "auth_email": "tendai@example.com",
+      "items": [
+        ["Room 4B deposit", "150.00"],
+        ["Cleaning fee", "10.00"]
+      ]
+    }
+  },
+  "expected": {
+    "url": "https://www.paynow.co.zw/interface/initiatetransaction",
+    "fields": [
+      ["id", "1201"],
+      ["reference", "INV-1001"],
+      ["amount", "160.00"],
+      ["additionalinfo", "Room 4B deposit, Cleaning fee"],
+      ["returnurl", "https://shop.example/return"],
+      ["resulturl", "https://shop.example/paynow/result"],
+      ["authemail", "tendai@example.com"],
+      ["status", "Message"],
+      ["hash", "6B7F00CBDAD73F1925E4B8B1455E90D6FFCBCC68C96A1C55B2C6B23CB3B1B2CF093BB467F7932AC121A2152B263502B29D0DA609DADB2ABE22405CF9548AE6C6"]
+    ],
+    "body": "id=1201&reference=INV-1001&amount=160.00&additionalinfo=Room+4B+deposit%2C+Cleaning+fee&returnurl=https%3A%2F%2Fshop.example%2Freturn&resulturl=https%3A%2F%2Fshop.example%2Fpaynow%2Fresult&authemail=tendai%40example.com&status=Message&hash=6B7F00CBDAD73F1925E4B8B1455E90D6FFCBCC68C96A1C55B2C6B23CB3B1B2CF093BB467F7932AC121A2152B263502B29D0DA609DADB2ABE22405CF9548AE6C6"
+  }
+}

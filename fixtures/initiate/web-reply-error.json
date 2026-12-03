@@ -1,0 +1,15 @@
+{
+  "name": "Web checkout error reply",
+  "description": "Error replies carry no hash; the error is raised with Paynow's message.",
+  "operation": "parse_web_reply",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "status=Error&error=Invalid+amount+field"
+  },
+  "expected": {
+    "error": {
+      "type": "api_error",
+      "message": "Invalid amount field"
+    }
+  }
+}

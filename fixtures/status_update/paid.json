@@ -1,0 +1,19 @@
+{
+  "name": "Paid status update",
+  "description": "A result-URL post whose reference needs encoding on the wire.",
+  "operation": "parse_status",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "reference=BK+1042+%26+co%2F5&amount=150.00&paynowreference=1169&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&status=Paid&hash=1A96F14CEB5F0722C76110884FFF008910C1D66F7525A10E058CA552B66D253A9D5B1B7D59312103EFCD44B4C08285C7CCFF11ABC4D07E7E55552A5861E9303C"
+  },
+  "expected": {
+    "result": {
+      "reference": "BK 1042 & co/5",
+      "paynow_reference": "1169",
+      "amount": "150.00",
+      "status": "Paid",
+      "paid": true,
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995"
+    }
+  }
+}

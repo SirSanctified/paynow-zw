@@ -1,0 +1,19 @@
+{
+  "name": "Status in lowercase",
+  "description": "Statuses compare case-insensitively; Awaiting Delivery counts as paid.",
+  "operation": "parse_status",
+  "integration_key": "3e9fed89-60e1-4ce5-ab6e-6b1eb2d4f977",
+  "input": {
+    "body": "reference=BK+1042+%26+co%2F5&amount=150.00&paynowreference=1169&pollurl=https%3A%2F%2Fwww.paynow.co.zw%2FInterface%2FCheckPayment%2F%3Fguid%3D3cb27f4b-b3ef-4d1f-9178-5e5e62a43995&status=awaiting+delivery&hash=A5A66108D8DCBE21CA5BD0D438C466007DB25F56CA9C9FFB4FABF77420D67DD602B5AC9EAC0768E8F0BF527E76217E3AA6CC3882F3295E81C466DB60E777B6CB"
+  },
+  "expected": {
+    "result": {
+      "reference": "BK 1042 & co/5",
+      "paynow_reference": "1169",
+      "amount": "150.00",
+      "status": "Awaiting Delivery",
+      "paid": true,
+      "poll_url": "https://www.paynow.co.zw/Interface/CheckPayment/?guid=3cb27f4b-b3ef-4d1f-9178-5e5e62a43995"
+    }
+  }
+}
