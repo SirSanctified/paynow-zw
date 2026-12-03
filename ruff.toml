@@ -1,0 +1,4 @@
+# For Python outside python/: the code blocks in docs/ and README.md, and examples/.
+# python/pyproject.toml has the package's full settings; keep line-length and target in step.
+line-length = 100
+target-version = "py311"

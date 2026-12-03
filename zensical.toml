@@ -12,9 +12,18 @@ it talks to.
 """
 nav = [
   { "Home" = "index.md" },
+  { "Getting started" = "getting-started.md" },
+  { "Web checkout" = "web-checkout.md" },
+  { "Express checkout" = "express-checkout.md" },
+  { "Result URL and polling" = "result-url.md" },
+  { "Errors and retries" = "errors.md" },
   { "Testing your integration" = "testing.md" },
+  { "Security" = "security.md" },
+  { "Framework guides" = "guides.md" },
   { "Migrating from paynow" = "migrating.md" },
+  { "Why another SDK?" = "why.md" },
   { "API reference" = "reference.md" },
+  { "Changelog" = "changelog.md" },
 ]
 
 [project.theme]
@@ -47,7 +56,12 @@ toc.permalink = true
 pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
 pymdownx.inlinehilite = {}
-pymdownx.superfences = {}
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+tables = {}
 pymdownx.tabbed.alternate_style = true
 
 [project.plugins.mkdocstrings.handlers.python]
