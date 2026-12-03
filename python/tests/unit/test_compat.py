@@ -93,7 +93,9 @@ def test_float_amounts_still_work_but_warn_and_are_exact() -> None:
 
 
 def test_decimal_and_str_amounts_do_not_warn(recwarn: pytest.WarningsRecorder) -> None:
-    Paynow("1201", KEY).create_payment("Order 1").add("A", Decimal("1.00")).add("B", "2.00")
+    Paynow("1201", KEY, "https://a.example/r", "https://a.example/p").create_payment("Order 1").add(
+        "A", Decimal("1.00")
+    ).add("B", "2.00")
     assert not [w for w in recwarn if issubclass(w.category, DeprecationWarning)]
 
 
@@ -107,6 +109,8 @@ def test_send_returns_success_and_the_redirect() -> None:
     assert response.poll_url == POLL_URL
     assert response.hash is True
     assert response.error is None
+    assert response.data["browserurl"] == "https://www.paynow.co.zw/pay/1"
+    assert len(response.data["hash"]) == 128
 
 
 def test_a_refused_payment_returns_success_false_with_paynows_message() -> None:
@@ -117,6 +121,7 @@ def test_a_refused_payment_returns_success_false_with_paynows_message() -> None:
     assert response.error == "Invalid id."
     assert response.poll_url is None
     assert not response.has_redirect
+    assert response.data == {"status": "Error", "error": "Invalid id."}
 
 
 def test_a_forged_reply_raises_hash_mismatch_exception() -> None:
@@ -237,7 +242,12 @@ def test_a_posted_error_is_not_paid() -> None:
     assert not update.paid
 
 
+def test_urls_are_required_as_in_the_official_package() -> None:
+    with pytest.raises(TypeError):
+        Paynow("1201", KEY)  # type: ignore[call-arg]
+
+
 def test_the_key_never_appears_in_repr() -> None:
-    paynow = Paynow("1201", KEY)
+    paynow = Paynow("1201", KEY, "https://a.example/r", "https://a.example/p")
     assert repr(paynow) == "Paynow(integration_id='1201')"
     assert KEY not in repr(paynow)

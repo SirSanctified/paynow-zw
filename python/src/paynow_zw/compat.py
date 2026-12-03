@@ -121,6 +121,7 @@ class InitResponse:
         instruction: The same text, under the official package's misspelt name.
         merchant_trace: For express checkout, the trace sent with the request.
         hash: Whether Paynow's reply carried a hash. Replies with a bad hash raise instead.
+        data: Paynow's reply fields by key, as the official package kept them.
     """
 
     def __init__(self, response: _InitResponse | None = None, *, error: str | None = None) -> None:
@@ -132,7 +133,9 @@ class InitResponse:
         self.poll_url: str | None = None
         self.instructions: str | None = None
         self.merchant_trace: str | None = None
+        self.data: dict[str, str] = {"status": "Error", "error": error or ""}
         if response is not None:
+            self.data = dict(response.raw)
             self.redirect_url = response.redirect_url
             self.poll_url = response.poll_url
             self.instructions = response.instructions
@@ -205,8 +208,8 @@ class Paynow:
         self,
         integration_id: str,
         integration_key: str,
-        return_url: str = "https://www.google.com",
-        result_url: str = "https://www.google.com",
+        return_url: str,
+        result_url: str,
         *,
         timeout: httpx.Timeout | float | None = None,
         http_client: httpx.Client | None = None,
