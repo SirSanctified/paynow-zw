@@ -23,6 +23,7 @@ pip install paynow-zw        # or: uv add paynow-zw
 
 ```python
 from decimal import Decimal
+
 from paynow_zw import Method, Paynow
 
 # Reads PAYNOW_INTEGRATION_ID, PAYNOW_INTEGRATION_KEY, PAYNOW_RESULT_URL, PAYNOW_RETURN_URL

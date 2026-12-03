@@ -5,6 +5,7 @@ Change one import and keep your code:
 ```python
 # before
 from paynow import Paynow
+
 # after
 from paynow_zw.compat import Paynow
 ```
@@ -40,10 +41,13 @@ class HashMismatchException(HashMismatchError):
 
     Example:
         ```python
-        try:
-            update = paynow.process_status_update(request.POST)
-        except HashMismatchException:
-            return HttpResponseBadRequest()
+        def paynow_result(request):
+            try:
+                update = paynow.process_status_update(request.POST)
+            except HashMismatchException:
+                return HttpResponseBadRequest()
+            record_update(update)
+            return HttpResponse("OK")
         ```
     """
 
@@ -206,8 +210,12 @@ class Paynow:
 
     Example:
         ```python
-        paynow = Paynow("12345", "your-integration-key", "https://shop.example/return",
-                        "https://shop.example/paynow/result")
+        paynow = Paynow(
+            "12345",
+            "your-integration-key",
+            "https://shop.example/return",
+            "https://shop.example/paynow/result",
+        )
         ```
     """
 

@@ -3,6 +3,7 @@
 Example:
     ```python
     from decimal import Decimal
+
     from paynow_zw import Method, Paynow
 
     paynow = Paynow.from_env()

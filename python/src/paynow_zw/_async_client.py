@@ -155,8 +155,9 @@ class AsyncPaynow(_base.ClientBase):
 
         Example:
             ```python
-            init = await paynow.send(payment)
-            return RedirectResponse(init.redirect_url)
+            async def checkout(payment):
+                init = await paynow.send(payment)
+                return RedirectResponse(init.redirect_url)
             ```
         """
         request = _core.build_web_request(payment, self._config, tokenize=tokenize)

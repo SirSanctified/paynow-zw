@@ -66,7 +66,7 @@ class Payment:
         payment = paynow.create_payment("BK-1042", auth_email="tendai@example.com")
         payment.add("Room 4B deposit", Decimal("150.00"))
         payment.add("Cleaning fee", "10.00")
-        payment.total  # Decimal('160.00')
+        assert payment.total == Decimal("160.00")
         ```
     """
 
@@ -202,9 +202,10 @@ class InitResponse:
 
     Example:
         ```python
-        init = paynow.send(payment)
-        save_poll_url(payment.reference, init.poll_url)
-        return redirect(init.redirect_url)
+        def checkout(payment):
+            init = paynow.send(payment)
+            save_poll_url(payment.reference, init.poll_url)
+            return redirect(init.redirect_url)
         ```
     """
 

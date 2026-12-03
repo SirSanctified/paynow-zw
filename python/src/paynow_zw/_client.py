@@ -157,9 +157,10 @@ class Paynow(_base.ClientBase):
 
         Example:
             ```python
-            init = paynow.send(payment)
-            save_poll_url(payment.reference, init.poll_url)
-            return redirect(init.redirect_url)
+            def checkout(payment):
+                init = paynow.send(payment)
+                save_poll_url(payment.reference, init.poll_url)
+                return redirect(init.redirect_url)
             ```
         """
         request = _core.build_web_request(payment, self._config, tokenize=tokenize)

@@ -80,10 +80,13 @@ class HashMismatchError(PaynowError):
 
     Example:
         ```python
-        try:
-            update = paynow.parse_status_update(request.body)
-        except HashMismatchError:
-            return HttpResponseBadRequest()
+        def paynow_result(request):
+            try:
+                update = paynow.parse_status_update(request.body)
+            except HashMismatchError:
+                return HttpResponseBadRequest()
+            record_update(update)
+            return HttpResponse("OK")
         ```
     """
 
